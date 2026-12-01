@@ -93,6 +93,10 @@ how the nuclear-to-cytoplasmic ratio N/C evolves for passive and facilitated car
   released irreversibly (the minimal stand-in for Ran) and behaves as passive: it can only go
   back through a pore with P_pass. In the cytoplasm it is bound again. Well-mixed steady state:
   N/C = P_fac / P_pass.
+- Simplifications (state them in code comments): both cargo types use the diffusion constant of the cargo's own MW,
+  although facilitated cargo really diffuses bound to importins (larger, slower); this changes access timing only,
+  not the well-mixed steady state. The facilitated lookup also uses the cargo's MW for now, although Raveh's
+  facilitated curves are indexed by the whole NTR:cargo complex MW (see Open: facilitated MW).
 
 **Crossing.** A particle within a zone around a pore (on its own side) crosses at rate
 k = s·P / (602·V_zone). A crossing particle is held in the pore for a dwell time ~ Exponential(τ),
@@ -111,12 +115,55 @@ does; if it needs run 3, they interact. The flux around the nucleus vs θ shows 
 differences come from delivery or from the pore. Small s = crossing-limited (pore is the
 bottleneck); large s = access-limited (the gap matters).
 
+## 3b. FG cloud and access (OPEN, not implemented; v0 unchanged until agreed)
+
+**Access (null model).** Delivery of cargo to a pore through the gap, identical for both routes. It is the
+geometric baseline: a thinning gap alone is expected to change both routes by a similar factor. Access is not a
+separate knob; it is what the simulation does with the geometry. The cloud is measured against it.
+
+**FG cloud (PI's hypothesis).** FG repeats extend out of the NPC into the cytoplasmic gap near the envelope.
+- Reach λ = 0.1 µm is a PLACEHOLDER (our choice, about half of the ~200 nm importin localization distance in
+  Sau et al. 2025, Nature 640, p. 827, Discussion; that distance is from the pore centre, not an FG extent). Sweep λ.
+- Fill fraction: φ(θ) = min(1, λ / g(θ)). At g = 1 µm, φ = 10%; g = 0.2 µm, φ = 50%; g ≤ 0.1 µm, φ = 100%.
+  The cloud's concentration therefore rises as the gap thins because the FG mass is confined to less space
+  (assumed: concentration, not sideways spreading).
+- Route-selective effect, applied as a rate multiplier on crossings at each pore. Passive cargo gets the passive
+  factor in BOTH directions (leaving the nucleus also enters the cloud); facilitated cargo entering from the cytoplasm
+  gets the facilitated factor; released cargo leaving the nucleus is passive and gets the passive factor:
+  - passive:      B_c = φ · β_c · r                 (β_c ≥ 0: exclusion, sign from Raveh: FG excludes passive cargo)
+  - facilitated:  B_c = φ · (β_c · r − n · ε_c)     (ε_c ≥ 0: binding to cloud FG, sign from Raveh: NTRs are helped)
+  - effective crossing rate: k_eff = k · exp(−B_c)
+  - form (linear in r, as in the pore rule) is an assumption; excluded volume could be steeper.
+- **Open choice: form of the passive penalty.** Three options, which differ in whether they change the steady N/C:
+  (a) Kinetic slowdown: D inside the cloud is multiplied by f < 1. Changes transit time only; steady N/C unchanged.
+  (b) Entry rejection: a passive particle entering the cloud is rejected with probability p_block. Changes the entry
+      rate; whether steady N/C changes depends on whether exit from the cloud is also modified.
+  (c) Equilibrium exclusion: the cloud lowers the partition coefficient for passive cargo (form above). Changes the
+      steady N/C by construction.
+  Current v0 choice: (c), because it matches Raveh's free-energy language and the v1 rule, and it is the only option
+  that changes the steady N/C Andreu measures. This is a convenience choice, not a result. Size dependence: linear in r
+  (as in the pore rule) or steeper (excluded volume); also open.
+- Consequence: the cloud changes the concentration just outside the pore, not the two-compartment steady state for
+  passive cargo (N/C stays 1). Facilitated N/C rises because the cloud enriches it on the cytoplasmic side.
+- Strengths β_c, ε_c are SWEPT. Zero is the cloud-off reference (the access-only null model). The zero point is a
+  reference, not a required first run.
+- Pore radius is unchanged by the cloud.
+
+**Discriminating test (open).** With the cloud at 0, the facilitated/passive ratio should not change with
+gap thinning (access is route-blind). With the cloud on, it should change. Dilation predicts a different sign for
+passive cargo (dilation raises it; the cloud lowers it). Separation holds inside the model only, and depends on the
+cloud term being correct.
+
+**Open (PI).** Facilitated MW: Raveh's facilitated curves use the MW of the whole NTR:cargo complex (Raveh p. 6), so Andreu's 27–67 kDa cargo bound to importins (~180–220 kDa) lies outside the digitized 10–78 kDa range (the importin masses, ~58 + ~97 kDa, are standard values, not from Andreu); which MW the facilitated lookup should use is unresolved. Penalty form (a)/(b)/(c) and its size dependence; cloud spreading (concentrate vs spread sideways); cloud reach λ; passive penalty form and size
+dependence; whether NTR binding in the cloud has the same strength as at the pore; whether the cloud is uniform
+around the pore.
+
 ## 4. Functions
 
 Geometry (v0 and v1)
 ```
 a = R_cell·sqrt(e),   b = R_cell/sqrt(e)                       # constant area; e = a/b, e = 1 circle
-1 <= e <= (R_cell / (R_nuc + g_min))^2                         # raise an error outside this range
+1 <= e <= (R_cell / (R_nuc + g_min))^2                         # raise an error outside this range (g_min = 0.5 µm now; 0.1 µm OPEN, gives e_max ≈ 2.66)
 g(θ) = a·b / sqrt((b·cosθ)^2 + (a·sinθ)^2) − R_nuc             # gap, derived; nucleus at center
 θ_i = 2π·i / N_pore,  i = 0..N_pore−1                          # pores on the nuclear circle
 ```
@@ -133,6 +180,8 @@ Dilation (hypothesis; α and w swept)
 R_i = R₀ · [1 + α·(e_pore − 1)·w_i]
 w_i = 1                                   # uniform
 w_i = (1/g_i) / mean_j(1/g_j)             # thin-gap weighting (our definition; same mean dilation)
+# w is computed from a gap array passed in, NOT from the cell actually simulated: in the dilation-only run the cell
+# is round, so pass the gaps of a cell squeezed to e_pore. Otherwise w = 1 everywhere and the spatial pattern vanishes.
 ```
 Crossing, v0 (lookup)
 ```
@@ -183,8 +232,8 @@ pore occupancy over time
   and show the halving-Δt test passes. Particles may not enter the nucleus except through a crossing event.
 - Time step (cost warning): a fixed step small enough to resolve the zone (step length ≲ 0.01 µm, Δt ~ 2e-7 s for
   27 kDa, D ≈ 120 µm²/s) would need ~5e6 steps per simulated second per particle (about 1e11 particle-steps for 10 s
-  with 2000 particles); with the by-eye data the model needs of order 1–10 s of simulated time to reach steady N/C
-  (my rough estimate: crossing rates k ~ 400/s passive and ~3500/s facilitated at 19 nm with s = 1, and the cell is
+  with 2000 particles); with the digitized data the model needs of order 1–10 s of simulated time to reach steady N/C
+  (my rough estimate: crossing rates k ~ 118/s passive and ~1880/s facilitated at R₀ = 13 nm with s = 1, and the cell is
   crossed by diffusion in ~0.6 s). So: use fixed Δt only for small unit-test cases; for production runs use a
   per-particle adaptive step (our choice):
   Δt_i = min(Δt_max, d_i² / (36·D)), d_i = distance to the nearest wall or zone boundary (so a step of rms length
@@ -194,7 +243,7 @@ pore occupancy over time
 - Run length: until N/C changes by less than 2% over 10% of the run, or t_max. Report mean ± s.d. over at least
   5 seeds. Save results and a snapshot of params to `results/`.
 - Dilation range: choose the α sweep so that every R_i stays inside the data range (13–25 nm) for all e and w
-  (with R₀ = 19 nm, e_max ≈ 2.3: roughly α ≤ 0.15 / w_max). Raise an error otherwise.
+  (with R₀ = 13 nm, e_max ≈ 2.30 this gives α ≤ (25/13 − 1)/((e_max − 1)·w_max) ≈ 0.71/w_max; compute the bound from R₀, e_max and w_max, don't hard-code it). Raise an error otherwise.
 - Unit test for the rate: with P = 602·V_zone (P in molecules/s/µM, V_zone in µm³) and s = 1, k must equal 1 per second.
 
 ## 4c. Units (one internal system: µm, s, molecules)
@@ -206,7 +255,7 @@ geometry); the cell and nucleus radii are R_cell and R_nuc in µm. Never mix nm 
 | Quantity | Symbol | Unit | Typical value |
 |---|---|---|---|
 | cell radius, nucleus radius, gap, positions | R_cell, R_nuc, g, x | µm | 8.8, 5.3, 0.5–3 |
-| pore radius | R, R₀, R_i | nm | 13–25 (R₀ = 19) |
+| pore radius | R, R₀, R_i | nm | 13–25 (R₀ = 13 default) |
 | cargo radius | r | Å (barrier formulas); convert to m for D | 19.8 Å for 27 kDa |
 | molecular weight | MW | kDa | 27–67 |
 | diffusion coefficient | D | µm²/s | ≈ 120 for 27 kDa |
@@ -214,7 +263,7 @@ geometry); the cell and nucleus radii are R_cell and R_nuc in µm. Never mix nm 
 | temperature | T | K | 297.15 |
 | permeability (Raveh) | P | molecules/s/µM per pore | 1e2–1e4 |
 | zone | ℓ_zone, h, V_zone | µm, µm, µm³ | 0.1, 0.2, 0.00314 |
-| crossing rate | k | 1/s | ~400 (passive), ~3500 (facilitated) at R₀, s = 1 |
+| crossing rate | k | 1/s | at R₀ = 13 nm, s = 1: ~118 (passive), ~1880 (facilitated) |
 | time step | Δt | s | 1e-7 to 1e-3 |
 | dwell time | τ | s | 0.010 |
 | volume | V | fL = µm³ | 627, 2194 |
@@ -241,11 +290,13 @@ Unit tests (write these first):
 | R_nuc | nucleus radius | 5.3 µm = sphere of 627 fL (Andreu Suppl. Note, mean MEF volume) | placeholder (sourced) |
 | R_cell | cell radius | 8.8 µm = sphere of 627+2194 fL (same source) | placeholder (sourced) |
 | N_pore | pores in the 2D slice | ≈ 80: pore spacing matching 2000 NPCs per cell (a model value in Andreu) over the nuclear sphere; our derivation | placeholder, swept |
-| g_min | minimal gap | 0.5 µm, no source (so e_max ≈ 2.3) | placeholder |
+| λ | FG cloud reach from envelope | 0.1 µm placeholder (about half of the ~200 nm importin localization in Sau et al. p. 827; not an FG measurement) | OPEN placeholder, swept |
+| β_c, ε_c | cloud exclusion (passive) and binding (facilitated) strengths | sign from Raveh; strength swept, 0 = access only | OPEN, swept |
+| g_min | minimal gap | 0.5 µm, no source (e_max ≈ 2.30). OPEN: 0.1 µm so the gap can reach the 100–200 nm regime (e_max ≈ 2.66) | placeholder; change pending PI |
 | e | squeezing a/b | control variable, within bounds | swept |
-| R₀ | unsqueezed pore radius | 19 nm (middle of Raveh's sweep); which cylinder radius equals a real pore is unknown | placeholder |
+| R₀ | unsqueezed pore radius | 13 nm default (bottom of Raveh's sweep) | placeholder, swept 13–22 |
 | α, w | dilation per squeeze; spatial pattern | hypothesis | swept |
-| P(MW,R) | Raveh Fig. 6C/D, passive and facilitated; valency 4 in the full model (Raveh p. 5), probably also in the cylinder (confirm) | `data/raveh_fit_params.csv` when the authors send it; until then the BY-EYE file below | data |
+| P(MW,R) | Raveh Fig. 6C/D, passive and facilitated; valency 4 in the full model (Raveh p. 5), probably also in the cylinder (confirm) | `data/raveh_fit_params.csv` when the authors send it; until then the digitized file below | data |
 | s | overall scale on P (Raveh's absolute scale is uncalibrated; also sets access vs crossing) | 1 default, sweep 0.1–10 (widen if needed) | swept |
 | ℓ_zone, h | zone convention | 0.1 µm, 0.2 µm | placeholder, swept |
 | τ | mean dwell | 10 ms (MINFLUX p. 823, quoting an earlier paper) | placeholder, swept |
@@ -254,13 +305,43 @@ Unit tests (write these first):
 | β_p, β_f, ε, P₀, m, n | v1 rule | fit at ONE reference radius (R₀) | fit (v1) |
 
 Units: cell lengths µm; pore and cargo lengths nm or Å as stated; time s.
-Raveh Fig. 6C/D numbers from the authors are not yet in the repo. Until the real file arrives, generate
-`data/raveh_fit_params_BYEYE.csv` with `data/make_byeye.py` from values read by eye off Raveh Fig. 6C/D (accuracy about
-±0.15 in log10, i.e. ±40%), and label every figure and result made from it "BY-EYE RAVEH DATA (approximate)":
-- radii 13, 14.5, ..., 25 nm; slope CI = ±0.2 (rough, from the error bars in Fig. 6D);
-- slopes (Fig. 6D), linear in R: passive −2.25 at 13 nm to −1.25 at 25 nm; facilitated −1.12 at 13 nm to −0.65 at 25 nm;
-- log10 of P_at_27kDa (Fig. 6C), linear in R: passive 2.35 at 13 nm to 3.42 at 25 nm; facilitated 3.55 at 13 nm to 4.10 at 25 nm
-  (so facilitated/passive at 19 nm is about 9, and the facilitated rise 13→25 nm is about 3.5-fold at 27 kDa, larger at higher MW).
+Raveh Fig. 6C/D numbers from the authors are not yet in the repo. Until they arrive, use
+`data/raveh_fit_params_DIGITIZED.csv`, digitized from the figure (label every figure and result made from it
+"DIGITIZED FROM RAVEH FIG. 6 (approximate)"). Slopes and their 95% CIs were measured off Fig. 6D pixel by pixel
+(accuracy about ±0.03 in slope); P_at_27kDa was read off Fig. 6C against log gridlines (about ±40%).
+
+```
+radius_nm, mode,        slope_b, slope_ci_low, slope_ci_high, P_at_27kDa
+13,        facilitated, -1.13,   -1.22,        -1.05,          3550
+14.5,      facilitated, -1.04,   -1.13,        -0.95,          3960
+16,        facilitated, -0.92,   -1.01,        -0.83,          4430
+17.5,      facilitated, -0.84,   -0.90,        -0.78,          4940
+19,        facilitated, -0.82,   -0.90,        -0.74,          5520
+20.5,      facilitated, -0.74,   -0.80,        -0.68,          6170
+22,        facilitated, -0.73,   -0.79,        -0.67,          6890
+23.5,      facilitated, -0.68,   -0.71,        -0.65,          7700
+25,        facilitated, -0.67,   -0.72,        -0.61,          8600
+13,        passive,     -2.25,   -2.64,        -1.90,           224
+14.5,      passive,     -2.26,   -2.42,        -2.13,           316
+16,        passive,     -1.88,   -2.05,        -1.74,           447
+17.5,      passive,     -1.70,   -2.06,        -1.38,           631
+19,        passive,     -1.56,   -1.79,        -1.36,           891
+20.5,      passive,     -1.52,   -1.68,        -1.39,          1259
+22,        passive,     -1.42,   -1.62,        -1.25,          1778
+23.5,      passive,     -1.36,   -1.54,        -1.21,          2512
+25,        passive,     -1.25,   -1.35,        -1.18,          3548
+```
+R₀ = 13 nm (our choice, to revisit with the PI): squeezing only widens pores (R = R₀[1+α(e−1)w] with e ≥ 1, α > 0),
+so data below R₀ is never used; starting at the bottom of the sweep gives the largest dilation range (up to +92%).
+It also matches two arguments that a resting NPC sits at the selective end of this sweep: (a) FG density — the minimal
+pore has 32 chains vs 216 in the full model at 27 nm, so matching density (ρ ∝ N/R²) needs ~10 nm, below the sweep;
+(b) selectivity — the full model's passive slope is −2.94, steeper than any radius here (−2.25 at 13 nm). Both are our
+arithmetic, not the paper's. Sweep R₀ (13–22 nm) and report how conclusions depend on it. If we later model pore
+NARROWING (energy depletion, osmotic shock — not squeezing), R₀ must move up so there is room below it.
+
+Notes: P in molecules/s/µM/NPC at MW = 27 kDa; a(R) = ln P_at_27kDa − b(R)·ln 27. P_at_27kDa is a straight line in
+log10 P vs R (passive 2.35 → 3.55; facilitated 3.55 → 3.93), which is how it was read; the slopes are the measured
+per-radius values, not a straight line. Passive CIs are wide at small radii, which is in the data, not an artifact.
 
 `data/raveh_fit_params.csv` (one row per radius per mode; 9 radii: 13, 14.5, 16, 17.5, 19, 20.5, 22, 23.5, 25 nm;
 2 modes: passive, facilitated):
@@ -290,9 +371,9 @@ continuously on the validation radii. State over which n the linear n·ε term i
 ## 7. Tasks in order
 
 1. (human, not blocking) When the authors send Raveh's numbers, save them as `data/raveh_fit_params.csv` (format in section 5) and switch to it.
-   Tasks 2–5 use the BY-EYE file (section 5) until then.
+   Tasks 2–5 use the digitized file (section 5) until then.
 2. `geometry.py` + tests.
-3. `pore.py` (RavehTable + loader) + tests, using the BY-EYE dataset (section 5) until the real file arrives.
+3. `pore.py` (RavehTable + loader) + tests, using the digitized dataset (section 5) until the real file arrives.
 4. `dwell.py`, `simulate.py` + NB02 sanity checks.
 5. NB03: the three experiments × two cargo types × s sweep.
 6. v1: `AnalyticRule` + NB01, then rerun NB03 with it.
