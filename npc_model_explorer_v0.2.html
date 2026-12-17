@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPC transport under squeezing: model explorer (v0.2)</title>
+<style>
+:root{--ink:#1d2430;--mute:#5b6676;--line:#d5dbe3;--bg:#f6f7f9;--dig:#b45f06;--ph:#6b7280;--swept:#1d4ed8;--open:#7c3aed;--src:#15803d;--fit:#0f766e;--fac:#c0392b;--pas:#2471a3;--new:#0e7490}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+header{padding:16px 24px;border-bottom:1px solid var(--line)}h1{font-size:19px;margin:0 0 2px}.sub{color:var(--mute);margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 24px;background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav a{font-size:13px;padding:5px 10px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.wrap{max-width:1180px;margin:auto;padding:14px 24px 40px}
+section{margin-bottom:22px}h2{font-size:16px;margin:0 0 4px}.stage{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:920px){.grid2,.grid3{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;color:#fff;margin-left:4px;vertical-align:1px}
+.t-dig{background:var(--dig)}.t-ph{background:var(--ph)}.t-swept{background:var(--swept)}.t-open{background:var(--open)}.t-fit{background:var(--fit)}.t-src{background:var(--src)}.t-new{background:var(--new)}
+table.d{border-collapse:collapse;width:100%;font-size:12.5px}table.d td,table.d th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}table.d th{color:var(--mute);font-weight:600}
+.ctl{margin-bottom:10px}.ctl label{display:flex;justify-content:space-between;font-size:13px}.ctl input[type=range]{width:100%}.ctl .v{font-weight:600;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:12px;margin:3px 0 0}.ro{font-variant-numeric:tabular-nums;font-size:13px;line-height:1.6}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}.seg button{border:0;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}.seg button.on{background:var(--ink);color:#fff}
+.lab{font-size:12px;color:var(--mute);margin:6px 0 3px}
+.grp{font-size:13px;font-weight:700;margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--line)}.grp:first-child{border-top:0;margin-top:0;padding-top:0}
+.dim{opacity:.45}
+.test{border-left:4px solid var(--open)}.test h3{margin:0 0 4px;font-size:15px}.test ul{margin:4px 0 6px;padding-left:18px;font-size:13px}
+.warn{color:#b91c1c;font-weight:600;font-size:13px}
+svg text{font:11px system-ui,sans-serif;fill:var(--mute)}
+button.b{padding:5px 12px;font:inherit;cursor:pointer}
+footer{color:var(--mute);font-size:12px;margin-top:20px}
+</style></head><body>
+<header><h1>NPC transport under squeezing: model explorer (v0.2)</h1></header>
+<nav><a href="#s1">1 Data</a><a href="#s2">2 Representation</a><a href="#s3">3 Fit (paused)</a><a href="#s4">4 Test (paused)</a><a href="#s5">5 Gap tests</a><a href="#assume">Assumptions</a></nav>
+<div class="wrap">
+
+<div class="card"><span class="tag t-dig">DIGITIZED</span> read from a figure by us, approximate · <span class="tag t-src">SOURCED</span> from a paper · <span class="tag t-ph">PLACEHOLDER</span> our choice · <span class="tag t-swept">SWEPT</span> varied to test sensitivity · <span class="tag t-fit">FIT</span> to be fitted</div>
+
+<!-- 1 DATA -->
+<section id="s1"><div class="stage">Step 1</div><h2>Data</h2>
+<div class="card"><table class="d">
+<tr><th>Quantity</th><th>Value</th><th>Source</th><th>Use now (α = 0)</th></tr>
+<tr><td>Pore permeability P vs MW and radius (passive, facilitated)</td><td>13–25 nm, 9 radii; slope and 95% CI per radius</td><td>Raveh et al. 2025 PNAS, Fig. 6C/D <span class="tag t-dig">DIGITIZED</span> slopes ±0.03, levels ±40%</td><td>Only the R₀ row: the base P and its MW slope, which the cloud multiplies</td></tr>
+<tr><td>Minimal pore composition</td><td>32 FG chains, cylinder</td><td>Raveh et al. 2025, main text p. 8</td><td>Explains why R₀ is not a real NPC radius</td></tr>
+<tr><td>Cell and nucleus size</td><td>R_cell 8.8 µm, R_nuc 5.3 µm</td><td>Andreu et al. 2022 NCB, Suppl. Note (627 fL, 2194 fL) <span class="tag t-src">SOURCED</span></td><td>Geometry</td></tr>
+<tr><td>Pore count</td><td>80 on the nuclear outline (default)</td><td>From 2000 NPCs per cell (Andreu model value) <span class="tag t-ph">PLACEHOLDER</span> <span class="tag t-swept">SWEPT</span></td><td>Geometry; slider 20–300</td></tr>
+<tr><td>Cargo size</td><td>27–67 kDa; r = 6.6·MW^(1/3) Å</td><td>Andreu constructs (Fig. 2, 3e); Raveh SI p. 15</td><td>Cargo</td></tr>
+<tr><td>Dwell time τ</td><td>≈ 10 ms</td><td>Sau et al. 2025 Nature 640, p. 823 (quoting earlier work) <span class="tag t-ph">PLACEHOLDER</span></td><td>Dynamics</td></tr>
+<tr><td>Passive rates, soft vs stiff</td><td>influx Fig. 2e, efflux Fig. 2f; 27–67 kDa</td><td>Andreu et al. 2022 <span class="tag t-ph">not yet digitized</span></td><td>Sign check: passive rises with stiffness at low MW, not at high MW</td></tr>
+<tr><td>Facilitated responses</td><td>L_NLS influx, efflux vs MW: Fig. 3n,o; AFM: Fig. 3j–l; Fig. 4i–k</td><td>Andreu et al. 2022 <span class="tag t-ph">not yet digitized</span></td><td>Sign check: facilitated influx rises with stiffness at all MW; weak MW effect</td></tr>
+<tr><td>FG cloud reach λ</td><td>0.1 µm</td><td>About half of the ~200 nm importin localization, Sau et al. 2025 p. 827 <span class="tag t-ph">PLACEHOLDER</span></td><td>FG cloud</td></tr>
+</table></div></section>
+
+<!-- 2 REPRESENTATION -->
+<section id="s2"><div class="stage">Step 2</div><h2>Representation: the model, live</h2>
+<div class="grid2">
+<div class="card">
+  <div class="grp">Squeezing and cell geometry</div>
+  <div class="seg" id="testsel"><button data-t="geo" class="on">Geometry only</button><button data-t="dil">Dilation only</button><button data-t="both">Both</button><button data-t="custom">Custom</button></div>
+  <div class="note" id="testnote"></div>
+  <div class="seg" id="geomsel" style="margin-top:6px"><button data-g="ell" class="on">Ellipse (constant area)</button><button data-g="sym">Symmetric gap (extreme case)</button></div>
+  <div class="ctl" id="erow"><label>Squeezing e = a/b <span class="v" id="v_e"></span></label><input type="range" id="e" min="1" max="2.6" step="0.01" value="1.6"><div class="note" id="enote"></div></div>
+  <div class="ctl" id="symrow" style="display:none"><label>Uniform gap g (µm) <span class="v" id="v_gsym"></span></label><input type="range" id="gsym" min="0.05" max="3.5" step="0.05" value="1"><div class="note">Round cell of radius R_nuc + g; cell area is not conserved. Nucleus round, dilation off.</div></div>
+  <div class="ctl" id="customrow" style="display:none"><label>Cell flattening e_geo <span class="v" id="v_eg"></span></label><input type="range" id="eg" min="1" max="2.6" step="0.01" value="1.6">
+    <label style="margin-top:6px">Pore squeezing e_pore <span class="v" id="v_ep"></span></label><input type="range" id="ep" min="1" max="2.6" step="0.01" value="1.6"></div>
+  <div class="ctl"><label>Minimal gap g_min (µm) <span class="v" id="v_gmin"></span></label><input type="range" id="gmin" min="0.1" max="0.5" step="0.05" value="0.1"><div class="note">Sets the largest allowed e. <span class="tag t-ph">PLACEHOLDER</span></div></div>
+
+  <div id="nucblock"><div class="grp">Nucleus</div>
+  <div class="seg" id="nucsel"><button data-n="round" class="on">Round</button><button data-n="tied">Tied to cell (e_nuc = e_geo)</button><button data-n="indep">Independent</button></div>
+  <div class="ctl" id="enucrow" style="display:none"><label>Nuclear flattening e_nuc <span class="v" id="v_enuc"></span></label><input type="range" id="enuc" min="1" max="3" step="0.01" value="1.5"></div>
+  <div class="note">Ellipse a_n = R_nuc·√e_nuc, b_n = R_nuc/√e_nuc (constant nuclear area).</div></div>
+
+  <div class="grp">Pores and transport scale</div>
+  <div class="ctl"><label>Pores on the nuclear outline N_pore <span class="v" id="v_npore"></span></label><input type="range" id="npore" min="20" max="300" step="10" value="80"><div class="note" id="nporenote"></div></div>
+  <div class="ctl"><label>Scale factor s <span class="v" id="v_s"></span></label><input type="range" id="slog" min="-1" max="1" step="0.1" value="0"><div class="note">Overall scale on P (Raveh's absolute scale is uncalibrated). Small s: crossing limits transport; large s: delivery through the gap does. <span class="tag t-swept">SWEPT</span></div></div>
+
+  <div class="grp">FG cloud</div>
+  <div class="ctl"><label>Cloud reach λ (µm) <span class="v" id="v_lam"></span></label><input type="range" id="lam" min="0" max="0.3" step="0.01" value="0.1"><div class="note">~half of the 200 nm importin localization (MINFLUX). <span class="tag t-ph">PLACEHOLDER</span> <span class="tag t-swept">SWEPT</span></div></div>
+  <div class="ctl"><label>Exclusion β_c (per Å) <span class="v" id="v_bc"></span></label><input type="range" id="bc" min="0" max="0.1" step="0.005" value="0"><div class="note">Size penalty: passive pays β_c·r, facilitated pays κ·β_c·r. <span class="tag t-swept">SWEPT</span> <span class="tag t-fit">FIT later</span></div></div>
+  <div class="ctl"><label>Facilitated/passive size-penalty ratio κ <span class="v" id="v_kap"></span></label><input type="range" id="kap" min="0" max="1" step="0.05" value="0.5"><div class="note">0.5 = ratio of facilitated to passive log–log slopes in Raveh's pore (0.49–0.54 across 13–25 nm), assumed to hold in the cloud. 0 = no size cost for facilitated; 1 = same as passive. Fixed, not fitted. <span class="tag t-dig">DIGITIZED</span></div></div>
+  <div class="ctl"><label>Facilitated binding ε_c <span class="v" id="v_ec"></span></label><input type="range" id="ec" min="0" max="1" step="0.05" value="0"><div class="note">Help per binding site, facilitated only (4 sites). The cloud has no effect when λ = 0 or β_c = ε_c = 0. <span class="tag t-swept">SWEPT</span> <span class="tag t-fit">FIT later</span></div></div>
+
+  <div class="grp">Cargo and position</div>
+  <div class="ctl"><label>Cargo size MW (kDa) <span class="v" id="v_mw"></span></label><input type="range" id="mw" min="10" max="78" step="1" value="27"></div>
+  <div class="ctl"><label>Position θ (°) <span class="v" id="v_th"></span></label><input type="range" id="th" min="0" max="360" step="1" value="90"><div class="note">Selects the nearest pore (red line in the cell view).</div></div>
+
+  <div id="dilblock"><div class="grp">Pore dilation <span class="note" id="dilnote"></span></div>
+  <div class="ctl"><label>Pore radius R₀ (nm) <span class="v" id="v_R0"></span></label><input type="range" id="R0" min="13" max="22" step="0.5" value="13"><div class="note">Unsqueezed pore; also sets the reference P(R₀) in every mode. <span class="tag t-ph">PLACEHOLDER</span> <span class="tag t-swept">SWEPT</span></div></div>
+  <div class="ctl"><label>Dilation α <span class="v" id="v_alpha"></span></label><input type="range" id="alpha" min="0" max="1" step="0.01" value="0"><div class="note" id="alphanote"></div></div>
+  <div class="ctl"><label>Pore weighting w(θ)</label><span class="seg" id="wsel"><button data-w="uni" class="on">Uniform</button><button data-w="thin">Thin-gap</button></span><div class="note">Spatial pattern of dilation; matters only when α > 0 and e_pore > 1.</div></div></div>
+  <div class="warn" id="warn"></div>
+</div>
+<div class="card">
+  <canvas id="cell" width="840" height="560" style="width:100%;display:block"></canvas>
+  <div class="ro" id="cellro"></div>
+  <div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">
+    <button class="b" id="runbtn">▶ Run</button>
+    <button class="b" id="resetbtn">↺ Reset</button>
+    <button class="b" id="refbtn">📌 Save run as reference</button>
+    <button class="b" id="clrref">Clear reference</button>
+  </div>
+  <div class="ctl"><label>Molecules per type <span class="v" id="v_np"></span></label><input type="range" id="np" min="100" max="800" step="50" value="300"></div>
+  <div class="ctl"><label>Simulated time per frame (ms) <span class="v" id="v_spd"></span></label><input type="range" id="spd" min="1" max="20" step="1" value="5"></div>
+  <canvas id="ncplot" width="840" height="320" style="width:100%;display:block;margin-top:6px"></canvas>
+  <div class="ro" id="simro"></div>
+  <p class="note">2D simulation of point particles that do not interact (they can overlap). Each takes Brownian steps x(t+Δt) = x(t) + √(2DΔt)·ξ, D from Stokes–Einstein; a step that would cross a wall is rejected. Inside the crossing zone of a pore (half-disk, ℓ_zone = 0.1 µm) a molecule crosses with probability 1 − e^(−kΔt), k = s·P_eff/(602·V_zone), stays in the pore for a dwell ~ Exp(10 ms), and is released 0.02 µm from the envelope on the far side. Blue: passive. Red: facilitated (crosses in with P_eff,fac; released in the nucleus, leaves with P_eff,pass). Every crossing is counted, per pore and direction. Changing a setting restarts the run. Shaded band: FG cloud, thickness min(λ, gap) along the normal.</p>
+</div>
+</div>
+
+<div class="grid2">
+<div class="card"><h2 style="font-size:14px">P_eff vs cargo size</h2>
+<span class="seg" id="prsel"><button data-p="abs" class="on">Absolute</button><button data-p="rel">Relative to unsqueezed</button></span>
+<svg id="rates" viewBox="0 0 420 240" width="100%"></svg><div class="ro" id="ratero"></div><p class="note">Dashed: unsqueezed reference P(MW, R₀), no cloud (Raveh lookup ln P = a(R) + b(R)·ln MW, <span class="tag t-dig">DIGITIZED</span>). Solid: average of P_eff over all pores. Dotted: the thinnest-gap pore. Slopes b: least-squares fit of ln P_eff on ln MW over 27–67 kDa (grey band). In "Absolute" the cloud's effect is small next to the 3 decades of the axis; "Relative" shows it.</p></div>
+<div class="card"><h2 style="font-size:14px">P_eff vs gap</h2><svg id="gaprate" viewBox="0 0 420 240" width="100%"></svg><div class="ro" id="gapratero"></div><p class="note">Dots: analytic P_eff of each pore against its gap (pore + cloud, no delivery). Solid lines: P_eff at R₀ for any gap; dashed: no cloud. Purple line: g = λ (left of it the cloud fills the gap and the effect stops growing). Grey dotted: g = ℓ_zone. Squares (while running): measured per-pore permeability in gap bins = crossings in ÷ time-integrated bulk cytoplasmic concentration, × 602·h / s to put it in the same units. Measured below analytic: delivery limits that pore. Bars: Poisson error.</p></div>
+</div>
+
+<div class="card"><h2 style="font-size:14px">P_eff at each pore, by cargo size</h2>
+<span class="seg" id="pesel"><button data-p="abs" class="on">Absolute P_eff</button><button data-p="rel">Relative to unsqueezed</button></span>
+<svg id="peff" viewBox="0 0 840 270" width="100%"></svg><div class="ro" id="peffro"></div>
+<p class="note">P_eff,i = P(MW, R_i)·e^(−B_c,i) at every pore, for Andreu's cargo sizes. The thick line is the MW selected in the controls. Vertical line: the selected pore. "Relative" divides by the unsqueezed reference P(MW, R₀): 1 = no change. Pore + cloud only, no delivery.</p></div>
+
+<div class="grid2">
+<div class="card"><h2 style="font-size:14px">FG cloud at each pore</h2><svg id="cloud" viewBox="0 0 420 240" width="100%"></svg><div class="ro" id="cloudro"></div><p class="note">Top: the cloud factor e^(−B_c), the number each pore's permeability is multiplied by because of the cloud (P_eff ÷ P without cloud). 1 = no change, ×0.5 = half as fast, ×2 = twice as fast. Passive (blue, dashed) applies in both directions; facilitated (red) entering from the cytoplasm. When both are 1 the lines lie on top of each other. Bottom: fill fraction φ = min(1, λ/g), the fraction of the gap the cloud occupies (0 to 1).</p></div>
+<div class="card"><h2 style="font-size:14px">FG cloud distance from the membrane, over pores</h2><svg id="chist" viewBox="0 0 420 240" width="100%"></svg><div class="ro" id="chistro"></div><p class="note">For each pore, free distance d = max(0, g − λ) between the cloud's edge and the cell membrane. Purple bar: pores where the cloud fills the gap (d = 0, φ = 1). Grey bars split the range of the other pores into 10 bins.</p></div>
+</div>
+
+<div class="card" style="max-width:580px"><h2 style="font-size:14px">Pore radii around the nucleus</h2><svg id="pores" viewBox="0 0 420 240" width="100%"></svg><div class="ro" id="porero"></div><p class="note">Green band: 13–25 nm, Raveh's simulated range. Red: outside it (not extrapolated). With α = 0 every pore is at R₀.</p></div>
+</section>
+
+<!-- 3 FIT -->
+<section id="s3"><div class="stage">Step 3</div><h2>Fit (paused while α = 0)</h2>
+<div class="card">
+<p>Nothing is fitted now. λ, β_c and ε_c are swept, and Andreu's data are used only for the sign of each route's response. The earlier plan, fitting α to Andreu's passive influx and efflux (Fig. 2e,f), returns with dilation. <span class="tag t-fit">FIT</span></p>
+<p><b>Current α:</b> <span id="fitalpha"></span> (slider value, not a fit).</p>
+</div></section>
+
+<!-- 4 TEST -->
+<section id="s4"><div class="stage">Step 4</div><h2>Test (paused while α = 0)</h2>
+<div class="card">
+<p>The held-out facilitated test (Andreu Fig. 3n,o, 3j–l, 4i–k) checks the dilation prediction and returns with dilation. Current dilation prediction, R₀ → mean R (×1 when α = 0 or e_pore = 1):</p>
+<div class="ro" id="testpred"></div>
+</div></section>
+
+<!-- 5 GAP TESTS -->
+<section id="s5"><div class="stage">Step 5</div><h2>Gap tests (dilation off)</h2>
+<p class="note">Expectations are written before running. A and B update live from the controls; C needs a run. To compare two runs (for example cloud off vs on, same geometry), run the first, press "Save run as reference", change one setting, run again.</p>
+<div class="grid3">
+<div class="card test"><h3>A. Thick gap: does the cloud matter?</h3>
+<ul><li><b>Compare:</b> the thickest-gap pore, cloud on vs off.</li>
+<li><b>Expected:</b> where g ≫ λ, φ is small and both factors stay near 1.</li>
+<li><b>Caveat:</b> this follows from φ = λ/g, so it checks the code, not the biology.</li></ul>
+<div class="ro" id="tA"></div></div>
+<div class="card test"><h3>B. Thin gap: how big is the cloud effect?</h3>
+<ul><li><b>Compare:</b> the thinnest-gap pore and the cell average, cloud on vs off.</li>
+<li><b>Expected:</b> passive × e^(−φ·β_c·r); facilitated × e^(−φ·(κ·β_c·r − 4ε_c)), up when 4ε_c > κ·β_c·r; facilitated steady N/C × e^(φ·(4ε_c + (1−κ)·β_c·r)); passive N/C stays 1. No further change once g ≤ λ.</li></ul>
+<div class="ro" id="tB"></div></div>
+<div class="card test"><h3>C. Access only (cloud off)</h3>
+<ul><li><b>Compare:</b> measured vs well-mixed permeability, thinnest vs thickest gap bin (set λ = 0 or β_c = ε_c = 0).</li>
+<li><b>Expected:</b> ratio ≤ 1; lower where the gap is below ℓ_zone = 0.1 µm (the zone is cut by the membrane). Facilitated cargo crosses ~16× faster, so it can drain its zone more and feel delivery more.</li></ul>
+<div class="ro" id="tC"></div></div>
+</div></section>
+
+<div class="card" id="assume"><h2 style="font-size:14px">Assumptions and decisions to be aware of</h2><ol style="margin:0;padding-left:18px;font-size:13px">
+<li><b>Penalty form:</b> equilibrium exclusion, applied as a rate factor e^(−B_c) on crossings: B_c = φ·β_c·r (passive), φ·(κ·β_c·r − 4ε_c) (facilitated). It is the only form that changes steady N/C. Passive N/C stays 1.</li>
+<li><b>Facilitated size penalty κ = 0.5, constant:</b> the ratio of facilitated to passive size sensitivity in Raveh's pore (log–log slopes, 0.49–0.54 across 13–25 nm), assumed to hold for the cloud, which is the same FG material. No new fitted parameter. When κ·β_c·r > 4ε_c the cloud lowers facilitated P_eff, more for larger cargo.</li>
+<li><b>Cloud reach λ = 0.1 µm:</b> about half of the ~200 nm importin localization in MINFLUX; a distance from the pore centre, not a measured FG extent.</li>
+<li><b>φ capped at 1:</b> the effect stops growing once g ≤ λ. If FG mass were conserved, its concentration would keep rising below that.</li>
+<li><b>Passive transport and Andreu:</b> the cloud can only lower passive rates; Andreu's rise with stiffness at low MW and stop responding at high MW. MW alone cannot reverse the sign (the cloud factor is ≤ 1 at every size). It could shape the MW pattern if something else raises passive transport (dilation is the candidate), since the cloud penalty grows with size and could cancel that rise for large cargo.</li>
+<li><b>Delivery is not route-blind:</b> fast-crossing facilitated cargo can drain a thin gap faster than diffusion refills it.</li>
+<li><b>Crossing zone vs thin gaps:</b> where g &lt; ℓ_zone = 0.1 µm the membrane cuts the zone and fewer molecules can cross: a convention effect, separate from the cloud.</li>
+<li><b>Nuclear shape:</b> whether the nucleus flattens with the cell is open; pore number and density are kept fixed (flattening during spreading is mostly at constant nuclear area and volume).</li>
+<li><b>Facilitated MW:</b> Raveh's facilitated curves are indexed by the NTR:cargo complex MW; we use the cargo MW.</li>
+<li><b>2D, non-interacting point particles:</b> trends only, not absolute rates.</li></ol></div>
+
+<footer>Visual port of the CLAUDE.md formulas plus the 2/12/26 changes (listed in the accompanying doc). Cross-check numbers against the npcsim outputs before quoting.</footer>
+</div>
+
+<script>
+// ===== constants (CLAUDE.md sections 4, 4c, 5) =====
+const RC=8.8,RN=5.3,NAV=602.2,LZ=0.1,HZ=0.2;
+const VZ=Math.PI*LZ*LZ/2*HZ;                 // zone volume, µm³ (half-disk × depth)
+const RAD=[13,14.5,16,17.5,19,20.5,22,23.5,25];
+const SL={fac:[-1.13,-1.04,-0.92,-0.84,-0.82,-0.74,-0.73,-0.68,-0.67],pas:[-2.25,-2.26,-1.88,-1.70,-1.56,-1.52,-1.42,-1.36,-1.25]};
+const P27={fac:[3550,3960,4430,4940,5520,6170,6890,7700,8600],pas:[224,316,447,631,891,1259,1778,2512,3548]};
+const NCH=4, MWFIT=[27,34,41,47,54,67];
+const $=id=>document.getElementById(id);
+const S={test:'geo',w:'uni',geom:'ell',nuc:'round',pe:'abs',pr:'abs'};
+const pi=Math.PI, deg=t=>t*180/pi;
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+
+// ===== geometry =====
+// Cell ellipse a,b (constant area πab = πR_cell²); nucleus ellipse an,bn (constant area πR_nuc²). NEW 2/12: nucleus may be elliptical.
+function makeGeom(eg,en,mode,gsym){
+  if(mode==='sym'){const R=RN+gsym;return{a:R,b:R,an:RN,bn:RN};}     // NEW 2/12: symmetric gap, area not conserved
+  return{a:RC*Math.sqrt(eg),b:RC/Math.sqrt(eg),an:RN*Math.sqrt(en),bn:RN/Math.sqrt(en)};
+}
+// point on the nuclear ellipse at parameter u, with outward unit normal
+function nucPt(G,u){const x=G.an*Math.cos(u),y=G.bn*Math.sin(u);let nx=G.bn*Math.cos(u),ny=G.an*Math.sin(u);const L=Math.hypot(nx,ny);return{x,y,nx:nx/L,ny:ny/L};}
+// gap = distance along the nuclear normal to the cell ellipse (our definition; equals the radial gap for a round nucleus). −1 if the point is outside the cell.
+function gapN(G,q){const ia=1/(G.a*G.a),ib=1/(G.b*G.b);const A=q.nx*q.nx*ia+q.ny*q.ny*ib,B=2*(q.x*q.nx*ia+q.y*q.ny*ib),C=q.x*q.x*ia+q.y*q.y*ib-1;if(C>=0)return -1;return(-B+Math.sqrt(B*B-4*A*C))/(2*A);}
+function minGap(G){let m=Infinity;for(let k=0;k<360;k++){const g=gapN(G,nucPt(G,2*pi*k/360));if(g<m)m=g;}return m;}
+// pores evenly spaced by arc length on the nuclear outline (uniform density; our choice)
+function placePores(G,N){
+  const M=2000,cum=[0];let prev=nucPt(G,0);
+  for(let k=1;k<=M;k++){const q=nucPt(G,2*pi*k/M);cum.push(cum[k-1]+Math.hypot(q.x-prev.x,q.y-prev.y));prev=q;}
+  const L=cum[M],out=[];let j=0;
+  for(let i=0;i<N;i++){const s=L*i/N;while(j<M-1&&cum[j+1]<s)j++;const t=(s-cum[j])/((cum[j+1]-cum[j])||1);const q=nucPt(G,2*pi*(j+t)/M);let ang=Math.atan2(q.y,q.x);if(ang<0)ang+=2*pi;out.push({x:q.x,y:q.y,nx:q.nx,ny:q.ny,g:gapN(G,q),ang});}
+  return{pores:out,perim:L};
+}
+// allowed range of e for the ellipse mode (min gap ≥ g_min everywhere)
+const _feas={};
+function feasible(nucMode,enuc,gmin){
+  const key=nucMode+'|'+enuc+'|'+gmin;if(_feas[key])return _feas[key];
+  let lo=null,hi=null;
+  for(let k=0;k<=300;k++){const e=1+k*0.01,en=nucMode==='round'?1:nucMode==='tied'?e:enuc;if(minGap(makeGeom(e,en,'ell',0))>=gmin-1e-9){if(lo===null)lo=e;hi=e;}}
+  return _feas[key]={lo,hi};
+}
+
+// ===== pore lookup (Raveh Fig. 6C/D, DIGITIZED) =====
+function lookup(R){if(R<RAD[0]-1e-9||R>RAD[RAD.length-1]+1e-9)return null;let i=0;while(i<RAD.length-2&&R>RAD[i+1])i++;const t=(R-RAD[i])/(RAD[i+1]-RAD[i]);const L=(u,v)=>u+t*(v-u);const o={};for(const k of['fac','pas'])o[k]={b:L(SL[k][i],SL[k][i+1]),lnP27:L(Math.log(P27[k][i]),Math.log(P27[k][i+1]))};return o;}
+function P(k,mw,R){const L=lookup(R);return L?Math.exp(L[k].lnP27+L[k].b*Math.log(mw/27)):NaN;}
+function rA(mw){return 6.6*Math.cbrt(mw);}                                // cargo radius, Å
+// FG cloud multiplier e^(−B_c) for fill fraction ph (CLAUDE.md 3b)
+function multF(k,ph,mw,c){if(!(ph>0))return 1;const r=rA(mw);const B=k==='pas'?ph*c.bc*r:ph*(c.kap*c.bc*r-NCH*c.ec);return Math.exp(-B);}   // facilitated size penalty scaled by κ
+function PeffPore(k,mw,c,i){return P(k,mw,c.Ri[i])*multF(k,c.phi[i],mw,c);}
+function Peff(k,mw,c){let s=0;for(let i=0;i<c.pores.length;i++)s+=PeffPore(k,mw,c,i);return s/c.pores.length;}
+function slope(f){const xs=MWFIT.map(Math.log),ys=MWFIT.map(m=>Math.log(f(m)));const mx=mean(xs),my=mean(ys);let a=0,b=0;xs.forEach((x,i)=>{a+=(x-mx)*(ys[i]-my);b+=(x-mx)**2;});return a/b;}
+
+function read(){
+  const gmin=+$('gmin').value,nucMode=S.nuc,geomMode=S.geom,enuc=+$('enuc').value,gsym=+$('gsym').value;
+  const e=+$('e').value;let eg,ep;
+  if(geomMode==='sym'){eg=1;ep=1;}
+  else if(S.test==='geo'){eg=e;ep=1;}else if(S.test==='dil'){eg=1;ep=e;}else if(S.test==='both'){eg=e;ep=e;}
+  else{eg=+$('eg').value;ep=+$('ep').value;}
+  const enOf=x=>nucMode==='round'?1:nucMode==='tied'?x:enuc;
+  const en=geomMode==='sym'?1:enOf(eg);
+  const G=makeGeom(eg,en,geomMode,gsym);
+  const N=+$('npore').value;
+  const pl=placePores(G,N),pores=pl.pores;
+  const fe=geomMode==='sym'?{lo:1,hi:1}:feasible(nucMode,enuc,gmin);
+  const valid=pores.every(q=>q.g>0)&&(geomMode==='sym'||minGap(G)>=gmin-1e-6);
+  // dilation weights from a cell squeezed to e (CLAUDE.md 4: not from the simulated cell)
+  const wOf=ee=>{if(S.w==='uni'||geomMode==='sym')return pores.map(()=>1);const pp=placePores(makeGeom(ee,enOf(ee),'ell',0),N).pores;if(pp.some(q=>!(q.g>0)))return pores.map(()=>1);const inv=pp.map(q=>1/q.g),m=mean(inv);return inv.map(x=>x/m);};
+  const eTop=fe.hi||1,wmax=Math.max(...wOf(eTop));
+  const R0=+$('R0').value;
+  const aMax=eTop>1?(25/R0-1)/((eTop-1)*wmax):Infinity;
+  const aRaw=+$('alpha').value,alpha=Math.min(aRaw,aMax);
+  const w=wOf(ep);
+  const Ri=w.map(x=>R0*(1+alpha*(ep-1)*x));
+  const lam=+$('lam').value,cloudOn=lam>0;   // no separate switch: the cloud exists when λ > 0
+  const phi=pores.map(q=>cloudOn&&lam>0&&q.g>0?Math.min(1,lam/q.g):0);
+  const th=+$('th').value*pi/180;
+  let sel=0,best=9;pores.forEach((q,i)=>{let d=Math.abs(q.ang-th);d=Math.min(d,2*pi-d);if(d<best){best=d;sel=i;}});
+  const bc=+$('bc').value,ec=+$('ec').value,kap=+$('kap').value;
+  return{gmin,nucMode,geomMode,enuc,gsym,e,eg,ep,en,G,N,pores,perim:pl.perim,fe,valid,aMax,aRaw,alpha,w,Ri,R0,
+    mw:+$('mw').value,th,sel,lam,bc,ec,kap,cloudOn,phi,s:10**(+$('slog').value),
+    cloudActive:lam>0&&(bc>0||ec>0)};
+}
+
+// ===== drawing =====
+function drawCell(c){
+  const cv=$('cell');if(!cv||!cv.getContext)return;const g=cv.getContext('2d');if(!g)return;
+  const W=cv.width,H=cv.height,cx=W/2,cy=H/2,G=c.G;
+  const px=Math.min(400/Math.max(G.a,G.an,RC),260/Math.max(G.b,G.bn,RC));
+  g.clearRect(0,0,W,H);
+  if(c.geomMode==='ell'){g.setLineDash([8,8]);g.strokeStyle='#b8c2cf';g.lineWidth=1.5;g.beginPath();g.ellipse(cx,cy,RC*px,RC*px,0,0,2*pi);g.stroke();g.setLineDash([]);}
+  g.fillStyle='#eef4fb';g.strokeStyle='#1d2430';g.lineWidth=2.5;g.beginPath();g.ellipse(cx,cy,G.a*px,G.b*px,0,0,2*pi);g.fill();g.stroke();
+  if(c.cloudOn&&c.lam>0&&c.valid){g.fillStyle='rgba(124,58,237,0.30)';g.beginPath();
+    for(let k=0;k<=180;k++){const q=nucPt(G,2*pi*k/180),t=Math.min(c.lam,Math.max(0,gapN(G,q)));const X=cx+px*(q.x+q.nx*t),Y=cy-px*(q.y+q.ny*t);k?g.lineTo(X,Y):g.moveTo(X,Y);}
+    for(let k=180;k>=0;k--){const q=nucPt(G,2*pi*k/180);g.lineTo(cx+px*q.x,cy-px*q.y);}
+    g.closePath();g.fill();}
+  g.fillStyle='#fde8d3';g.strokeStyle='#b45f06';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,G.an*px,G.bn*px,0,0,2*pi);g.fill();g.stroke();
+  c.pores.forEach((q,i)=>{const w=c.Ri[i]>c.R0+1e-6;g.fillStyle=w?'#1d4ed8':'#1d2430';g.beginPath();g.arc(cx+q.x*px,cy-q.y*px,w?3.5:2.5,0,2*pi);g.fill();});
+  // molecules: 1 px, semi-transparent (display only; NEW 2/12)
+  if(SIM.parts){for(const p of SIM.parts){if(p.inpore)continue;g.fillStyle=p.type?'rgba(192,57,43,0.55)':'rgba(36,113,163,0.55)';g.fillRect(cx+p.x*px-1,cy-p.y*px-1,2,2);}}
+  const sp=c.pores[c.sel];
+  if(sp&&sp.g>0){g.strokeStyle='#c0392b';g.lineWidth=2.5;g.beginPath();g.moveTo(cx+sp.x*px,cy-sp.y*px);g.lineTo(cx+(sp.x+sp.nx*sp.g)*px,cy-(sp.y+sp.ny*sp.g)*px);g.stroke();}
+  g.fillStyle='#5b6676';g.font='22px system-ui,sans-serif';
+  g.fillText(c.geomMode==='sym'?`Round cell R = ${G.a.toFixed(2)} µm (uniform gap ${c.gsym.toFixed(2)} µm)`:`Cell a = ${G.a.toFixed(1)}, b = ${G.b.toFixed(1)} µm (e_geo = ${c.eg.toFixed(2)})`,16,32);
+  g.fillText(`Nucleus a_n = ${G.an.toFixed(2)}, b_n = ${G.bn.toFixed(2)} µm · red line: gap ${sp&&sp.g>0?sp.g.toFixed(2):'–'} µm`,16,60);
+  const gs=c.pores.map(q=>q.g);
+  $('cellro').innerHTML=c.valid?`Gap over pores: <b>${Math.min(...gs).toFixed(2)}</b> to <b>${Math.max(...gs).toFixed(2)}</b> µm.`+(c.cloudOn&&c.lam>0?` Pores where the cloud fills the gap: <b>${c.phi.filter(f=>f>=1).length}</b> of ${c.N}.`:''):'<span class="warn">Geometry not allowed: the nucleus does not fit inside the cell with gap ≥ g_min.</span>';
+}
+
+// axis titles: x below the ticks, y rotated on the left
+function axTitles(L,R,T,B,xlab,ylab){return `<text x="${((L+R)/2).toFixed(0)}" y="${B+32}" text-anchor="middle" style="fill:#1d2430">${xlab}</text><text transform="translate(11,${((T+B)/2).toFixed(0)}) rotate(-90)" text-anchor="middle" style="fill:#1d2430">${ylab}</text>`;}
+
+function drawPores(c){
+  const L=56,R=405,T=24,B=190,y=v=>B-(Math.min(v,26)-12)/(26-12)*(B-T),bw=(R-L)/c.N;
+  let s=`<rect x="${L}" y="${y(25).toFixed(1)}" width="${R-L}" height="${(y(13)-y(25)).toFixed(1)}" fill="#e6f4ea"/>`;
+  s+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#9aa5b4"/>`;
+  [13,16,19,22,25].forEach(v=>s+=`<text x="${L-20}" y="${(y(v)+4).toFixed(1)}">${v}</text>`);
+  c.Ri.forEach((v,i)=>{const ok=v>=13&&v<=25;s+=`<rect x="${(L+i*bw+0.15*bw).toFixed(2)}" y="${y(v).toFixed(1)}" width="${(0.7*bw).toFixed(2)}" height="${(B-y(v)).toFixed(1)}" fill="${ok?'#2b6cb0':'#b91c1c'}" fill-opacity="0.8"/>`;});
+  s+=`<line x1="${L}" y1="${y(c.R0).toFixed(1)}" x2="${R}" y2="${y(c.R0).toFixed(1)}" stroke="#1d2430" stroke-dasharray="4 3"/><text x="${R-60}" y="${(y(c.R0)-4).toFixed(1)}">R₀ = ${c.R0}</text>`;
+  s+=`<text x="${L}" y="${B+14}">pore 1</text><text x="${R-40}" y="${B+14}">pore ${c.N}</text>`;
+  s+=axTitles(L,R,T,B,'pores in order around the nucleus (from θ = 0°, counter-clockwise)','pore radius R (nm)');
+  $('pores').innerHTML=s;
+  const mn=Math.min(...c.Ri),mx=Math.max(...c.Ri);
+  $('porero').innerHTML=`R from <b>${mn.toFixed(2)}</b> to <b>${mx.toFixed(2)}</b> nm, α = <b>${c.alpha.toFixed(2)}</b>`+(mx-mn<0.01?' · all pores equal':'')+(c.Ri.some(v=>v>25)?' <span class="warn">outside 13–25 nm</span>':'');
+}
+
+function logAxis(vals){const f=vals.filter(v=>isFinite(v)&&v>0);let y0=Math.floor(Math.log10(Math.min(...f))),y1=Math.ceil(Math.log10(Math.max(...f)));if(y1<=y0)y1=y0+1;return[y0,y1];}
+function yTicks(y0,y1,yl,x){let s='';for(let d=y0;d<=y1;d++){const v=10**d;s+=`<text x="${x}" y="${(yl(v)+4).toFixed(1)}">${v>=1000?(v/1000)+'k':v}</text>`;}return s;}
+// relative (fold-change) axis: log scale around 1
+function relAxis(vals){const f=vals.filter(v=>isFinite(v)&&v>0);const lo=Math.min(0.9,...f),hi=Math.max(1.1,...f);return[Math.log10(lo)-0.03,Math.log10(hi)+0.03];}
+function relTicks(y0,y1,yl,x){let s='';(y1-y0<0.45?[0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.4,1.6,1.8,2]:[0.1,0.2,0.3,0.5,0.7,1,1.5,2,3,5,10,20,50]).filter(v=>Math.log10(v)>=y0&&Math.log10(v)<=y1).forEach(v=>s+=`<text x="${x}" y="${(yl(v)+4).toFixed(1)}">×${v}</text>`);return s;}
+function thinnest(c){const gs=c.pores.map(q=>q.g);return gs.indexOf(Math.min(...gs));}
+
+function drawRates(c){
+  const L=60,R=405,T=20,B=190,rel=S.pr==='rel',iN=thinnest(c);
+  const mws=[];for(let m=10;m<=78;m++)mws.push(m);
+  const ref={pas:m=>P('pas',m,c.R0),fac:m=>P('fac',m,c.R0)};
+  const f={pb:ref.pas,fb:ref.fac,pn:m=>Peff('pas',m,c),fn:m=>Peff('fac',m,c),pt:m=>PeffPore('pas',m,c,iN),ft:m=>PeffPore('fac',m,c,iN)};
+  const val=(key,m)=>{const v=f[key](m);return rel?v/(key[0]==='p'?ref.pas(m):ref.fac(m)):v;};
+  const cur={};for(const k in f)cur[k]=mws.map(m=>val(k,m));
+  const all=[].concat(...Object.values(cur));
+  const[y0,y1]=rel?relAxis(all):logAxis(all);
+  const xl=v=>L+(Math.log10(v)-1)/(Math.log10(78)-1)*(R-L),yl=v=>B-(Math.log10(v)-y0)/(y1-y0)*(B-T);
+  let s=`<rect x="${xl(27).toFixed(1)}" y="${T}" width="${(xl(67)-xl(27)).toFixed(1)}" height="${B-T}" fill="#f1f3f6"/>`;
+  s+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#9aa5b4"/><line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="#9aa5b4"/>`;
+  [10,20,27,40,67,78].forEach(v=>s+=`<text x="${(xl(v)-6).toFixed(1)}" y="${B+14}">${v}</text>`);
+  s+=rel?relTicks(y0,y1,yl,L-34):yTicks(y0,y1,yl,L-30);
+  const path=arr=>'M'+mws.map((m,i)=>xl(m).toFixed(1)+','+yl(arr[i]).toFixed(1)).join('L');
+  s+=`<path d="${path(cur.pb)}" fill="none" stroke="#2471a3" stroke-width="1.6" stroke-dasharray="6 4" stroke-opacity="0.7"/><path d="${path(cur.fb)}" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="6 4" stroke-opacity="0.7"/>`;
+  s+=`<path d="${path(cur.pt)}" fill="none" stroke="#2471a3" stroke-width="1.6" stroke-dasharray="1.5 3"/><path d="${path(cur.ft)}" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="1.5 3"/>`;
+  s+=`<path d="${path(cur.pn)}" fill="none" stroke="#2471a3" stroke-width="2"/><path d="${path(cur.fn)}" fill="none" stroke="#c0392b" stroke-width="2"/>`;
+  s+=`<line x1="${xl(c.mw).toFixed(1)}" y1="${T}" x2="${xl(c.mw).toFixed(1)}" y2="${B}" stroke="#1d2430" stroke-opacity="0.3"/>`;
+  const sl={};for(const k in f)sl[k]=slope(f[k]);
+  s+=`<text x="${L+6}" y="${T-6}"><tspan style="fill:#c0392b">fac.</tspan> · <tspan style="fill:#2471a3">pass.</tspan> · — average · ··· thinnest pore · - - unsqueezed</text>`;
+  s+=axTitles(L,R,T,B,'cargo size MW (kDa), log scale',rel?'P_eff ÷ P(R₀), log':'P_eff (molecules/s/µM/NPC), log');
+  $('rates').innerHTML=s;
+  const pp=Peff('pas',c.mw,c),pf=Peff('fac',c.mw,c),pp0=ref.pas(c.mw),pf0=ref.fac(c.mw);
+  $('ratero').innerHTML=`MW ${c.mw} kDa, pore average: passive <b>${pp.toFixed(0)}</b> (×${(pp/pp0).toFixed(3)}), facilitated <b>${pf.toFixed(0)}</b> (×${(pf/pf0).toFixed(3)}); thinnest pore: passive ×${(PeffPore('pas',c.mw,c,iN)/pp0).toFixed(3)}, facilitated ×${(PeffPore('fac',c.mw,c,iN)/pf0).toFixed(3)}.<br>Fitted slopes b (27–67 kDa): passive <b>${sl.pn.toFixed(2)}</b> average, ${sl.pt.toFixed(2)} thinnest, ${sl.pb.toFixed(2)} unsqueezed · facilitated <b>${sl.fn.toFixed(2)}</b> average, ${sl.ft.toFixed(2)} thinnest, ${sl.fb.toFixed(2)} unsqueezed.`+(c.cloudActive||c.alpha>0?'':' <span class="note">Cloud inactive and no dilation: all curves equal the unsqueezed reference.</span>');
+}
+
+function drawCloud(c){
+  const L=56,R=405,T1=22,B1=122,T2=140,B2=190;
+  const x=t=>L+t/(2*pi)*(R-L);
+  const ord=c.pores.map((q,i)=>i).sort((i,j)=>c.pores[i].ang-c.pores[j].ang);
+  const fp=ord.map(i=>multF('pas',c.phi[i],c.mw,c)),ff=ord.map(i=>multF('fac',c.phi[i],c.mw,c));
+  const[y0,y1]=relAxis(fp.concat(ff));
+  const yf=v=>B1-(Math.log10(v)-y0)/(y1-y0)*(B1-T1),yp=v=>B2-v*(B2-T2);
+  let s='';
+  // top panel: cloud factor (multiplier on permeability)
+  s+=`<line x1="${L}" y1="${B1}" x2="${R}" y2="${B1}" stroke="#9aa5b4"/><line x1="${L}" y1="${T1}" x2="${L}" y2="${B1}" stroke="#9aa5b4"/>`;
+  s+=`<line x1="${L}" y1="${yf(1).toFixed(1)}" x2="${R}" y2="${yf(1).toFixed(1)}" stroke="#1d2430" stroke-dasharray="3 3" stroke-opacity="0.5"/>`;
+  s+=relTicks(y0,y1,yf,L-34);
+  const pts=(arr,y)=>ord.map((i,j)=>x(c.pores[i].ang).toFixed(1)+','+y(arr[j]).toFixed(1));
+  s+=`<path d="M${pts(ff,yf).join('L')}" fill="none" stroke="#c0392b" stroke-width="2.5"/><path d="M${pts(fp,yf).join('L')}" fill="none" stroke="#2471a3" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${L+6}" y="${T1-8}" style="fill:#1d2430">cloud factor e^(−B_c): <tspan style="fill:#c0392b">facilitated</tspan>, <tspan style="fill:#2471a3">passive (dashed)</tspan></text>`;
+  s+=`<text transform="translate(11,${(T1+B1)/2}) rotate(-90)" text-anchor="middle" style="fill:#1d2430">factor, log</text>`;
+  // bottom panel: fill fraction
+  s+=`<line x1="${L}" y1="${B2}" x2="${R}" y2="${B2}" stroke="#9aa5b4"/><line x1="${L}" y1="${T2}" x2="${L}" y2="${B2}" stroke="#9aa5b4"/>`;
+  [0,1].forEach(v=>s+=`<text x="${L-14}" y="${(yp(v)+4).toFixed(1)}">${v}</text>`);
+  const ph=pts(ord.map(i=>c.phi[i]),yp);
+  s+=`<path d="M${ph[0].split(',')[0]},${B2}L${ph.join('L')}L${ph[ph.length-1].split(',')[0]},${B2}Z" fill="#7c3aed" fill-opacity="0.3" stroke="#7c3aed"/>`;
+  s+=`<text transform="translate(11,${(T2+B2)/2}) rotate(-90)" text-anchor="middle" style="fill:#1d2430">φ</text>`;
+  [0,90,180,270,360].forEach(d=>s+=`<text x="${(x(d*pi/180)-8).toFixed(1)}" y="${B2+14}">${d}°</text>`);
+  s+=`<line x1="${x(c.pores[c.sel].ang).toFixed(1)}" y1="${T1}" x2="${x(c.pores[c.sel].ang).toFixed(1)}" y2="${B2}" stroke="#1d2430" stroke-opacity="0.35"/>`;
+  s+=`<text x="${((L+R)/2).toFixed(0)}" y="${B2+32}" text-anchor="middle" style="fill:#1d2430">pore position: polar angle θ (°)</text>`;
+  $('cloud').innerHTML=s;
+  const i=c.sel,q=c.pores[i];
+  $('cloudro').innerHTML=`Pore at ${deg(q.ang).toFixed(0)}°: gap ${q.g.toFixed(2)} µm, φ = <b>${(c.phi[i]*100).toFixed(0)}%</b>, cargo radius ${rA(c.mw).toFixed(1)} Å. Cloud factors: passive <b>${multF('pas',c.phi[i],c.mw,c).toFixed(3)}</b>, facilitated <b>${multF('fac',c.phi[i],c.mw,c).toFixed(3)}</b>.`+(c.cloudActive?'':' <span class="note">Cloud inactive (λ = 0 or β_c = ε_c = 0): both factors are 1.</span>');
+}
+
+function drawCloudHist(c){
+  const L=56,R=405,T=20,B=190;
+  const on=c.lam>0;
+  const d=c.pores.map(q=>on?Math.max(0,q.g-c.lam):q.g);
+  const zero=d.filter(v=>v<=1e-9).length,pos=d.filter(v=>v>1e-9);
+  const nb=10;let dmin=pos.length?Math.min(...pos):0,dmax=pos.length?Math.max(...pos):1;
+  const flat=dmax-dmin<1e-3*Math.max(1,dmax);
+  if(flat){dmin=Math.max(0,dmin-0.05);dmax=dmax+0.05;}
+  const bw=(dmax-dmin)/nb;
+  const cnt=Array(nb).fill(0);pos.forEach(v=>cnt[Math.min(nb-1,Math.max(0,Math.floor((v-dmin)/bw)))]++);
+  const all=[zero].concat(cnt),ymax=Math.max(1,...all);
+  const slot=(R-L)/(nb+1.5),y=v=>B-v/ymax*(B-T);
+  let s=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#9aa5b4"/><line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="#9aa5b4"/>`;
+  [0,ymax/2,ymax].forEach(v=>s+=`<text x="${L-22}" y="${(y(v)+4).toFixed(1)}">${Math.round(v)}</text>`);
+  s+=`<rect x="${(L+2).toFixed(1)}" y="${y(zero).toFixed(1)}" width="${(slot-4).toFixed(1)}" height="${(B-y(zero)).toFixed(1)}" fill="#7c3aed"/><text x="${(L+slot/2-3).toFixed(1)}" y="${B+14}">0</text>`;
+  const x0=L+1.5*slot;
+  cnt.forEach((n,k)=>{s+=`<rect x="${(x0+k*slot+1).toFixed(1)}" y="${y(n).toFixed(1)}" width="${(slot-2).toFixed(1)}" height="${(B-y(n)).toFixed(1)}" fill="#94a3b8"/>`;});
+  s+=`<text x="${(x0-6).toFixed(1)}" y="${B+14}">${dmin.toFixed(2)}</text><text x="${(x0+nb*slot-24).toFixed(1)}" y="${B+14}">${dmax.toFixed(2)}</text>`;
+  s+=axTitles(L,R,T,B,on?'free distance d = max(0, g − λ) (µm)':'gap g (µm) (no cloud: λ = 0)','number of pores');
+  $('chist').innerHTML=s;
+  const half=c.phi.filter(f=>f>=0.5).length;
+  const sorted=d.slice().sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)];
+  const rng=pos.length?`Range of the other pores: <b>${Math.min(...pos).toFixed(2)}</b>–<b>${Math.max(...pos).toFixed(2)}</b> µm${flat?' (all equal)':''}.`:'';
+  $('chistro').innerHTML=(on?`Cloud fills the gap (φ = 1) at <b>${zero}</b> of ${c.N} pores; φ ≥ 50% at <b>${half}</b>. Median free distance <b>${med.toFixed(2)}</b> µm. `:`λ = 0: bars show the gap. Median gap <b>${med.toFixed(2)}</b> µm. `)+rng;
+}
+
+// effective permeability at each pore, for several cargo sizes
+function drawPeffPores(c){
+  const L=66,R=700,T=22,B=215,rel=S.pe==='rel';
+  const MWS=[27,41,54,67];if(!MWS.includes(c.mw))MWS.push(c.mw);
+  const ord=c.pores.map((q,i)=>i).sort((i,j)=>c.pores[i].ang-c.pores[j].ang);
+  const val=(k,m,i)=>{const v=PeffPore(k,m,c,i);return rel?v/P(k,m,c.R0):v;};
+  const series=[];
+  for(const k of['fac','pas'])for(const m of MWS)series.push({k,m,v:ord.map(i=>val(k,m,i))});
+  const all=[].concat(...series.map(s=>s.v));
+  const[y0,y1]=rel?relAxis(all):logAxis(all);
+  const x=t=>L+t/(2*pi)*(R-L),y=v=>B-(Math.log10(v)-y0)/(y1-y0)*(B-T);
+  let s=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#9aa5b4"/><line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="#9aa5b4"/>`;
+  [0,90,180,270,360].forEach(d=>s+=`<text x="${(x(d*pi/180)-8).toFixed(1)}" y="${B+15}">${d}°</text>`);
+  if(rel){s+=relTicks(y0,y1,y,L-36);s+=`<line x1="${L}" y1="${y(1).toFixed(1)}" x2="${R}" y2="${y(1).toFixed(1)}" stroke="#1d2430" stroke-dasharray="4 3" stroke-opacity="0.5"/>`;}
+  else s+=yTicks(y0,y1,y,L-32);
+  const shade={fac:['#f3a59b','#e0705f','#c0392b','#7b1d12'],pas:['#9cc7e6','#5d9fd0','#2471a3','#123c5a']};
+  const colOf=(k,m)=>{const mi=[27,41,54,67].indexOf(m);return shade[k][mi<0?2:mi];};
+  for(const sr of series){const sel=sr.m===c.mw;
+    s+=`<path d="M${ord.map((i,j)=>x(c.pores[i].ang).toFixed(1)+','+y(sr.v[j]).toFixed(1)).join('L')}" fill="none" stroke="${colOf(sr.k,sr.m)}" stroke-width="${sel?3:1.4}"/>`;}
+  s+=`<line x1="${x(c.pores[c.sel].ang).toFixed(1)}" y1="${T}" x2="${x(c.pores[c.sel].ang).toFixed(1)}" y2="${B}" stroke="#1d2430" stroke-opacity="0.35"/>`;
+  // legend: MW per colour
+  let ly=T+4;s+=`<text x="${R+18}" y="${ly}" style="fill:#1d2430;font-weight:600">MW (kDa)</text>`;ly+=16;
+  s+=`<text x="${R+18}" y="${ly}">facilitated</text><text x="${R+80}" y="${ly}">passive</text>`;ly+=6;
+  [27,41,54,67].forEach((m,j)=>{const yy=ly+12+j*18;s+=`<line x1="${R+18}" y1="${yy}" x2="${R+40}" y2="${yy}" stroke="${shade.fac[j]}" stroke-width="${m===c.mw?3:2}"/><line x1="${R+80}" y1="${yy}" x2="${R+102}" y2="${yy}" stroke="${shade.pas[j]}" stroke-width="${m===c.mw?3:2}"/><text x="${R+46}" y="${yy+4}">${m}</text><text x="${R+108}" y="${yy+4}">${m}</text>`;});
+  if(![27,41,54,67].includes(c.mw))s+=`<text x="${R+18}" y="${ly+12+4*18+4}">thick: ${c.mw} kDa (selected)</text>`;
+  s+=axTitles(L,R,T,B,'pore position: polar angle θ (°)',rel?'P_eff ÷ P(R₀), log':'P_eff (molecules/s/µM/NPC), log');
+  $('peff').innerHTML=s;
+  const gs=c.pores.map(q=>q.g),iN=gs.indexOf(Math.min(...gs)),iT=gs.indexOf(Math.max(...gs));
+  const row=m=>{const r=k=>(PeffPore(k,m,c,iN)/PeffPore(k,m,c,iT));return `${m} kDa: passive ×<b>${r('pas').toFixed(2)}</b>, facilitated ×<b>${r('fac').toFixed(2)}</b>`;};
+  $('peffro').innerHTML=`Thinnest-gap pore (${gs[iN].toFixed(2)} µm) ÷ thickest (${gs[iT].toFixed(2)} µm): `+[27,41,54,67].map(row).join(' · ')+(c.cloudActive||c.alpha>0?'':' <span class="note">Cloud inactive and α = 0: every pore is the same.</span>');
+}
+
+// gap bins for the simulated per-pore permeability
+function gapBins(c){
+  const gs=c.pores.map(q=>q.g),mn=Math.min(...gs),mx=Math.max(...gs);
+  const nb=mx/mn<1.05?1:6,lo=Math.log(mn),hi=Math.log(mx)+1e-9,bins=Array.from({length:nb},()=>[]);
+  c.pores.forEach((q,i)=>{const b=nb===1?0:Math.min(nb-1,Math.floor((Math.log(q.g)-lo)/(hi-lo)*nb));bins[b].push(i);});
+  return bins.filter(b=>b.length);
+}
+function measuredBins(c){
+  const cf=SIM.cfg;if(!cf||cf.bad||SIM.T<0.05)return null;
+  return gapBins(c).map(idx=>{
+    const g=Math.exp(mean(idx.map(i=>Math.log(c.pores[i].g))));
+    const o={g,n:idx.length};
+    for(const[k,arr,intC]of[['pas',SIM.inP,SIM.intCP],['fac',SIM.inF,SIM.intCF]]){
+      const cnt=idx.reduce((s,i)=>s+arr[i],0);
+      // P_meas = (crossings in / pores / ∫c_cyt dt) · 602·h / s   (c_cyt = N_cyt / A_cyt)
+      const pm=intC>0?cnt/idx.length*NAV*HZ*cf.Acyt/(cf.s*intC):NaN;
+      const pa=mean(idx.map(i=>PeffPore(k,c.mw,c,i)));
+      o[k]={cnt,pm,pa,err:cnt>0?pm/Math.sqrt(cnt):NaN};
+    }
+    return o;});
+}
+function drawGapRate(c){
+  const L=60,R=405,T=20,B=190;
+  const gs=c.pores.map(q=>q.g);
+  const gx0=Math.min(0.05,Math.min(...gs)*0.8),gx1=Math.max(4,Math.max(...gs)*1.2);
+  const gl=[];for(let k=0;k<=80;k++)gl.push(gx0*(gx1/gx0)**(k/80));
+  const phiG=g=>c.lam>0?Math.min(1,c.lam/g):0;
+  const cv={p:gl.map(g=>P('pas',c.mw,c.R0)*multF('pas',phiG(g),c.mw,c)),f:gl.map(g=>P('fac',c.mw,c.R0)*multF('fac',phiG(g),c.mw,c))};
+  const dp=c.pores.map((q,i)=>PeffPore('pas',c.mw,c,i)),df=c.pores.map((q,i)=>PeffPore('fac',c.mw,c,i));
+  const mb=measuredBins(c);
+  let vals=[].concat(cv.p,cv.f,dp,df);if(mb)mb.forEach(o=>{vals.push(o.pas.pm,o.fac.pm);});
+  const[y0,y1]=logAxis(vals);
+  const xl=v=>L+Math.log(v/gx0)/Math.log(gx1/gx0)*(R-L),yl=v=>B-(Math.log10(Math.max(v,10**y0))-y0)/(y1-y0)*(B-T);
+  let s=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#9aa5b4"/><line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="#9aa5b4"/>`;
+  [0.05,0.1,0.2,0.5,1,2,4,8].filter(v=>v>=gx0&&v<=gx1).forEach(v=>s+=`<text x="${(xl(v)-6).toFixed(1)}" y="${B+14}">${v}</text>`);
+  s+=yTicks(y0,y1,yl,L-30);
+  if(c.lam>0)s+=`<line x1="${xl(c.lam).toFixed(1)}" y1="${T}" x2="${xl(c.lam).toFixed(1)}" y2="${B}" stroke="#7c3aed" stroke-dasharray="3 3"/><text x="${(xl(c.lam)+3).toFixed(1)}" y="${T+10}" style="fill:#7c3aed">λ</text>`;
+  s+=`<line x1="${xl(LZ).toFixed(1)}" y1="${T}" x2="${xl(LZ).toFixed(1)}" y2="${B}" stroke="#9aa5b4" stroke-dasharray="2 4"/>`;
+  const path=arr=>'M'+gl.map((g,i)=>xl(g).toFixed(1)+','+yl(arr[i]).toFixed(1)).join('L');
+  s+=`<line x1="${L}" y1="${yl(P('pas',c.mw,c.R0)).toFixed(1)}" x2="${R}" y2="${yl(P('pas',c.mw,c.R0)).toFixed(1)}" stroke="#2471a3" stroke-dasharray="6 4" stroke-opacity="0.6"/><line x1="${L}" y1="${yl(P('fac',c.mw,c.R0)).toFixed(1)}" x2="${R}" y2="${yl(P('fac',c.mw,c.R0)).toFixed(1)}" stroke="#c0392b" stroke-dasharray="6 4" stroke-opacity="0.6"/>`;
+  s+=`<path d="${path(cv.p)}" fill="none" stroke="#2471a3" stroke-width="1.5"/><path d="${path(cv.f)}" fill="none" stroke="#c0392b" stroke-width="1.5"/>`;
+  c.pores.forEach((q,i)=>{s+=`<circle cx="${xl(q.g).toFixed(1)}" cy="${yl(dp[i]).toFixed(1)}" r="2" fill="#2471a3" fill-opacity="0.5"/><circle cx="${xl(q.g).toFixed(1)}" cy="${yl(df[i]).toFixed(1)}" r="2" fill="#c0392b" fill-opacity="0.5"/>`;});
+  if(mb)mb.forEach(o=>{for(const[k,col]of[['pas','#2471a3'],['fac','#c0392b']]){const m=o[k];if(!(m.pm>0))continue;const X=xl(o.g);s+=`<line x1="${X.toFixed(1)}" y1="${yl(m.pm+m.err).toFixed(1)}" x2="${X.toFixed(1)}" y2="${yl(Math.max(m.pm-m.err,m.pm*0.05)).toFixed(1)}" stroke="${col}"/><rect x="${(X-4).toFixed(1)}" y="${(yl(m.pm)-4).toFixed(1)}" width="8" height="8" fill="#fff" stroke="${col}" stroke-width="2"/>`;}});
+  s+=`<text x="${L+6}" y="${T-6}"><tspan style="fill:#c0392b">facilitated</tspan> · <tspan style="fill:#2471a3">passive</tspan> · MW ${c.mw} kDa · dots: pores · □ measured</text>`;
+  s+=axTitles(L,R,T,B,'gap g between nucleus and membrane (µm), log scale','P_eff (molecules/s/µM/NPC), log');
+  $('gaprate').innerHTML=s;
+  let t=`Analytic P_eff over pores: passive ${Math.min(...dp).toFixed(0)}–${Math.max(...dp).toFixed(0)}, facilitated ${Math.min(...df).toFixed(0)}–${Math.max(...df).toFixed(0)}.`;
+  if(mb){t+='<br>Measured ÷ analytic by gap bin (passive, facilitated): '+mb.map(o=>`${o.g.toFixed(2)} µm: <b>${(o.pas.pm/o.pas.pa).toFixed(2)}</b>, <b>${(o.fac.pm/o.fac.pa).toFixed(2)}</b> <span class="note">(${o.pas.cnt}, ${o.fac.cnt} crossings)</span>`).join(' · ');}
+  else t+=' <span class="note">Press Run for measured points.</span>';
+  $('gapratero').innerHTML=t;
+}
+
+// ===== tests (step 5) =====
+function tests(c){
+  const gs=c.pores.map(q=>q.g),iT=gs.indexOf(Math.max(...gs)),iN=gs.indexOf(Math.min(...gs)),r=rA(c.mw);
+  const line=i=>`gap ${gs[i].toFixed(2)} µm, φ = ${(c.phi[i]*100).toFixed(0)}%: passive ×<b>${multF('pas',c.phi[i],c.mw,c).toFixed(3)}</b>, facilitated ×<b>${multF('fac',c.phi[i],c.mw,c).toFixed(3)}</b>`;
+  const off=c.cloudActive?'':'<br><span class="note">Cloud inactive: set λ, β_c or ε_c above 0 to see an effect.</span>';
+  $('tA').innerHTML=`Thickest pore: ${line(iT)}.`+off;
+  const pP=Peff('pas',c.mw,c)/mean(c.Ri.map(R=>P('pas',c.mw,R))),pF=Peff('fac',c.mw,c)/mean(c.Ri.map(R=>P('fac',c.mw,R)));
+  // well-mixed facilitated N/C with and without cloud: Σk_in,fac / Σk_out,pass
+  const nc=withCloud=>{let a=0,b=0;c.pores.forEach((q,i)=>{const f=withCloud?c.phi[i]:0;a+=P('fac',c.mw,c.Ri[i])*multF('fac',f,c.mw,c);b+=P('pas',c.mw,c.Ri[i])*multF('pas',f,c.mw,c);});return a/b;};
+  $('tB').innerHTML=`Thinnest pore: ${line(iN)}.<br>Cell average (cloud on ÷ off): passive ×<b>${pP.toFixed(3)}</b>, facilitated ×<b>${pF.toFixed(3)}</b>.<br>Steady N/C, facilitated: <b>${nc(true).toFixed(1)}</b> with cloud vs ${nc(false).toFixed(1)} without (×${(nc(true)/nc(false)).toFixed(2)}). Passive: 1 either way.`+off;
+  const mb=measuredBins(c);
+  if(!mb){$('tC').innerHTML='<span class="note">Run the simulation (≥ 0.05 s simulated) to fill this in.</span>';return;}
+  const a=mb[0],b=mb[mb.length-1];
+  $('tC').innerHTML=(c.cloudActive?'<span class="warn">Cloud is active: this mixes access and cloud. Set λ = 0 (or β_c = ε_c = 0) for access only.</span><br>':'')+
+    `Measured ÷ well-mixed, passive: thinnest bin (${a.g.toFixed(2)} µm) <b>${(a.pas.pm/a.pas.pa).toFixed(2)}</b>, thickest (${b.g.toFixed(2)} µm) <b>${(b.pas.pm/b.pas.pa).toFixed(2)}</b>.<br>Facilitated: thinnest <b>${(a.fac.pm/a.fac.pa).toFixed(2)}</b>, thickest <b>${(b.fac.pm/b.fac.pa).toFixed(2)}</b>.<br><span class="note">Early in a run counts are small; watch the error bars in the gap plot.</span>`;
+}
+
+// ================= live particle simulation (CLAUDE.md sections 4, 4b) =================
+const KB=1.380649e-23,TEMP=297.15,ETA=0.92e-3,TAU=0.010,OFF=0.02,NBIN=720;
+const SIM={running:false,T:0,parts:null,hist:[],cfg:null,ref:null};
+function Dum2(mw){const r=rA(mw)*1e-10;return KB*TEMP/(6*pi*ETA*r)*1e12;}   // µm²/s
+let _g2=null;function randn(){if(_g2!==null){const r=_g2;_g2=null;return r;}let u=0;while(u===0)u=Math.random();const m=Math.sqrt(-2*Math.log(u)),v=2*pi*Math.random();_g2=m*Math.sin(v);return m*Math.cos(v);}
+function simCfg(c){
+  const G=c.G,D=Dum2(c.mw),conv=c.s/(NAV*VZ),N=c.N;
+  const kPC=[],kPN=[],kFC=[];
+  c.pores.forEach((q,i)=>{
+    const pP=PeffPore('pas',c.mw,c,i),pF=PeffPore('fac',c.mw,c,i);
+    kPC.push(conv*pP);   // passive in (cloud factor in both directions: equilibrium exclusion)
+    kPN.push(conv*pP);   // passive out; released facilitated cargo also leaves with this
+    kFC.push(conv*pF);   // facilitated in
+  });
+  // lookup: polar-angle bin -> nearest pore (pores can be uneven in angle on an elliptical nucleus)
+  const lut=new Int32Array(NBIN);
+  for(let b=0;b<NBIN;b++){const t=(b+0.5)/NBIN*2*pi,rr=G.an*G.bn/Math.sqrt((G.bn*Math.cos(t))**2+(G.an*Math.sin(t))**2),x=rr*Math.cos(t),y=rr*Math.sin(t);let bi=0,bd=1e9;c.pores.forEach((q,i)=>{const d=(q.x-x)**2+(q.y-y)**2;if(d<bd){bd=d;bi=i;}});lut[b]=bi;}
+  const sum=v=>v.reduce((x,y)=>x+y,0);
+  const bad=!c.valid||[...kPC,...kPN,...kFC].some(v=>!isFinite(v));
+  const Anuc=pi*G.an*G.bn,Acyt=pi*G.a*G.b-Anuc;
+  return{bad,G,D,N,pores:c.pores,lut,ia2:1/(G.a*G.a),ib2:1/(G.b*G.b),na2:1/(G.an*G.an),nb2:1/(G.bn*G.bn),kPC,kPN,kFC,
+    DTZ:(0.02**2)/(4*D),DTMAX:2e-5,s:c.s,predP:sum(kPC)/sum(kPN),predF:sum(kFC)/sum(kPN),
+    kiWM_P:c.s*sum(c.pores.map((q,i)=>PeffPore('pas',c.mw,c,i)))/(NAV*HZ*Anuc),kiWM_F:c.s*sum(c.pores.map((q,i)=>PeffPore('fac',c.mw,c,i)))/(NAV*HZ*Anuc),
+    Anuc,Acyt};
+}
+function inCell(x,y,cf){return x*x*cf.ia2+y*y*cf.ib2<1;}
+function inNuc(x,y,cf){return x*x*cf.na2+y*y*cf.nb2<1;}
+function seedCyt(cf){const G=cf.G,ma=1/((G.an+0.02)**2),mb=1/((G.bn+0.02)**2);for(let k=0;k<1e6;k++){const x=(2*Math.random()-1)*G.a,y=(2*Math.random()-1)*G.b;if(inCell(x,y,cf)&&x*x*ma+y*y*mb>1)return[x,y];}return[G.a*0.99,0];}
+function resetSim(c){
+  const cf=simCfg(c),n=+$('np').value;
+  Object.assign(SIM,{cfg:cf,T:0,hist:[],parts:[],inP:new Float64Array(cf.N),inF:new Float64Array(cf.N),outP:new Float64Array(cf.N),outF:new Float64Array(cf.N),intCP:0,intCF:0,intNP:0,intNF:0,occ:new Float64Array(4)});
+  if(cf.bad)return;
+  for(let k=0;k<2*n;k++){const[x,y]=seedCyt(cf);SIM.parts.push({x,y,side:0,type:k<n?0:1,t:0,inpore:false,release:0,pore:-1,dest:0});}
+  SIM.hist.push({T:0,ncP:0,ncF:0});
+}
+function nearestPore(p,cf){
+  let ang=Math.atan2(p.y,p.x);if(ang<0)ang+=2*pi;
+  const c0=cf.lut[Math.min(NBIN-1,Math.floor(ang/(2*pi)*NBIN))];let bi=c0,bd=1e9;
+  for(let d=-2;d<=2;d++){const i=(c0+d+cf.N)%cf.N,q=cf.pores[i],dd=(p.x-q.x)**2+(p.y-q.y)**2;if(dd<bd){bd=dd;bi=i;}}
+  return[bi,Math.sqrt(bd)];
+}
+function rate(p,i,cf){return p.side===1?cf.kPN[i]:(p.type===1?cf.kFC[i]:cf.kPC[i]);}
+function advance(p,T,cf){
+  let guard=0;
+  while(p.t<T&&guard++<20000){
+    if(p.inpore){
+      if(p.release<=T){const q=cf.pores[p.pore],sg=p.dest===1?-1:1;p.x=q.x+sg*OFF*q.nx;p.y=q.y+sg*OFF*q.ny;p.side=p.dest;p.inpore=false;p.t=p.release;continue;}
+      p.t=T;break;
+    }
+    const[i,dp]=nearestPore(p,cf);
+    const inZone=dp<=LZ;                    // particles stay on their own side, so "on its side" holds
+    let dt=inZone?cf.DTZ:Math.min(cf.DTMAX,Math.max(cf.DTZ,((dp-LZ)/3)**2/(4*cf.D)));
+    dt=Math.min(dt,T-p.t);
+    SIM.occ[p.type*2+p.side]+=dt;   // exact time this molecule spends free on its side (for k_i, k_e)
+    if(inZone){const k=rate(p,i,cf);
+      if(Math.random()<1-Math.exp(-k*dt)){
+        if(p.side===0){p.type?SIM.inF[i]++:SIM.inP[i]++;}else{p.type?SIM.outF[i]++:SIM.outP[i]++;}
+        p.inpore=true;p.pore=i;p.dest=1-p.side;p.release=p.t+dt-TAU*Math.log(Math.random());p.t+=dt;continue;}}
+    const st=Math.sqrt(2*cf.D*dt),nx=p.x+st*randn(),ny=p.y+st*randn();
+    const ok=p.side===0?(inCell(nx,ny,cf)&&!inNuc(nx,ny,cf)):inNuc(nx,ny,cf);
+    if(ok){p.x=nx;p.y=ny;}
+    p.t+=dt;
+  }
+}
+function counts(){let nNP=0,nCP=0,nNF=0,nCF=0;for(const p of SIM.parts){if(p.inpore)continue;if(p.type===0){p.side?nNP++:nCP++;}else{p.side?nNF++:nCF++;}}return{nNP,nCP,nNF,nCF};}
+function simStep(dtFrame){
+  const cf=SIM.cfg;SIM.T+=dtFrame;
+  for(const p of SIM.parts)advance(p,SIM.T,cf);
+  const n=counts();
+  // time integrals of free molecules per compartment, summed exactly over every step (not sampled once per frame,
+  // which overestimated k_i when the cytoplasm empties within a frame, e.g. a thin symmetric gap)
+  SIM.intCP=SIM.occ[0];SIM.intNP=SIM.occ[1];SIM.intCF=SIM.occ[2];SIM.intNF=SIM.occ[3];
+  const nc=(nN,nC)=>nC>0?(nN/cf.Anuc)/(nC/cf.Acyt):NaN;
+  SIM.hist.push({T:SIM.T,ncP:nc(n.nNP,n.nCP),ncF:nc(n.nNF,n.nCF)});
+  if(SIM.hist.length>3000)SIM.hist=SIM.hist.filter((_,k)=>k%2===0);
+}
+// Andreu-style coefficients: k_i = Q_in / (A_nuc · c_cyt), k_e = Q_out / (A_nuc · c_nuc), time-integrated (2D areas in place of volumes)
+function simK(){
+  const cf=SIM.cfg,s=a=>a.reduce((x,y)=>x+y,0);
+  const ki=(cnt,intC)=>intC>0?cnt/(cf.Anuc/cf.Acyt*intC):NaN, ke=(cnt,intN)=>intN>0?cnt/intN:NaN;
+  return{kiP:ki(s(SIM.inP),SIM.intCP),keP:ke(s(SIM.outP),SIM.intNP),kiF:ki(s(SIM.inF),SIM.intCF),keF:ke(s(SIM.outF),SIM.intNF),
+    nIn:s(SIM.inP)+s(SIM.inF),nOut:s(SIM.outP)+s(SIM.outF)};
+}
+const f3=v=>isFinite(v)?v.toFixed(3):'–';
+function drawNC(){
+  const cv=$('ncplot');if(!cv||!cv.getContext)return;const g=cv.getContext('2d');if(!g)return;
+  const W=cv.width,H=cv.height,cf=SIM.cfg;g.clearRect(0,0,W,H);
+  if(cf&&cf.bad){$('simro').innerHTML='<span class="warn">Cannot run: geometry not allowed, or a pore radius is outside 13–25 nm.</span>';return;}
+  const Tm=Math.max(0.05,SIM.T),L=90,R=W-20,X=t=>L+t/Tm*(R-L);
+  const panel=(top,bot,key,pred,col,title)=>{
+    let ym=Math.max(1.2,(pred||1)*1.3);for(const h of SIM.hist){if(isFinite(h[key]))ym=Math.max(ym,h[key]*1.1);}
+    const Y=v=>bot-v/ym*(bot-top);
+    g.strokeStyle='#9aa5b4';g.lineWidth=1.5;g.beginPath();g.moveTo(L,top);g.lineTo(L,bot);g.lineTo(R,bot);g.stroke();
+    g.fillStyle=col;g.font='bold 20px system-ui,sans-serif';g.fillText(title,L+10,top+18);
+    g.fillStyle='#5b6676';g.font='18px system-ui,sans-serif';
+    [0,0.5,1].forEach(f=>{const v=ym*f;g.fillText(v.toFixed(v<10?1:0),40,Y(v)+6);});
+    if(pred!==undefined){g.setLineDash([8,6]);g.strokeStyle=col;g.lineWidth=2;g.globalAlpha=0.6;g.beginPath();g.moveTo(L,Y(pred));g.lineTo(R,Y(pred));g.stroke();g.globalAlpha=1;g.setLineDash([]);}
+    g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();let st=false;for(const h of SIM.hist){const v=h[key];if(!isFinite(v))continue;const x=X(h.T),y=Y(v);st?g.lineTo(x,y):(g.moveTo(x,y),st=true);}g.stroke();
+  };
+  const mid=H/2;
+  panel(10,mid-24,'ncF',cf?cf.predF:undefined,'#c0392b','Facilitated N/C (dashed: well-mixed steady state)');
+  panel(mid+4,H-50,'ncP',cf?cf.predP:undefined,'#2471a3','Passive N/C (dashed: steady state = 1)');
+  g.fillStyle='#5b6676';g.font='18px system-ui,sans-serif';g.fillText('0',L-4,H-14);g.fillText(SIM.T.toFixed(2),R-50,H-14);g.fillStyle='#1d2430';g.fillText('simulated time t (s)',(L+R)/2-80,H-8);g.save();g.translate(22,H/2+60);g.rotate(-pi/2);g.fillText('N/C (no unit)',0,0);g.restore();
+  if(!cf)return;
+  const last=SIM.hist[SIM.hist.length-1]||{ncP:0,ncF:0},k=simK();
+  let t=`t = <b>${SIM.T.toFixed(2)}</b> s · crossings in ${k.nIn}, out ${k.nOut} · N/C passive <b>${isFinite(last.ncP)?last.ncP.toFixed(2):'–'}</b> (steady ${cf.predP.toFixed(2)}) · N/C facilitated <b>${isFinite(last.ncF)?last.ncF.toFixed(2):'–'}</b> (steady ${cf.predF.toFixed(1)}) · D = ${cf.D.toFixed(0)} µm²/s`;
+  t+=`<br>Influx/efflux coefficients (Andreu's definition, s⁻¹): passive k_i <b>${f3(k.kiP)}</b>, k_e <b>${f3(k.keP)}</b>; facilitated k_i <b>${f3(k.kiF)}</b>, k_e <b>${f3(k.keF)}</b>. Well-mixed k_i: passive ${f3(cf.kiWM_P)}, facilitated ${f3(cf.kiWM_F)}.`;
+  if(SIM.ref){const r=SIM.ref,q=(a,b)=>isFinite(a)&&isFinite(b)&&b>0?(a/b).toFixed(2):'–';
+    t+=`<br>Reference (${r.label}): k_i passive ${f3(r.kiP)}, facilitated ${f3(r.kiF)}, N/C fac ${isFinite(r.ncF)?r.ncF.toFixed(2):'–'}. <b>Now ÷ reference</b>: k_i passive ×<b>${q(k.kiP,r.kiP)}</b>, k_i facilitated ×<b>${q(k.kiF,r.kiF)}</b>, k_e passive ×<b>${q(k.keP,r.keP)}</b>.`;}
+  $('simro').innerHTML=t;
+}
+function describe(c){return(c.geomMode==='sym'?`sym g=${c.gsym}`:`e=${c.eg.toFixed(2)}, nucleus ${c.nucMode}`)+`, cloud ${c.cloudActive?'on':'off'} (λ=${c.lam}, β_c=${c.bc}, κ=${c.kap}, ε_c=${c.ec}), MW ${c.mw}, s=${c.s.toFixed(2)}, ${SIM.T.toFixed(2)} s`;}
+
+let _frame=0;
+function loop(){
+  if(SIM.running&&SIM.cfg&&!SIM.cfg.bad){const c=read();simStep((+$('spd').value)/1000);drawCell(c);drawNC();if(++_frame%10===0){drawGapRate(c);tests(c);}}
+  if(typeof requestAnimationFrame!=='undefined')requestAnimationFrame(loop);
+}
+
+function render(){
+  // slider bounds for e from the allowed geometry
+  if(S.geom==='ell'){const fe=feasible(S.nuc,+$('enuc').value,+$('gmin').value);
+    ['e','eg','ep'].forEach(id=>{const el=$(id);if(fe.lo===null)return;el.min=String(id==='ep'?1:Math.ceil(fe.lo*100)/100);el.max=String(Math.floor(fe.hi*100)/100);if(+el.value>+el.max)el.value=el.max;if(+el.value<+el.min)el.value=el.min;});}
+  const c=read();
+  $('v_e').textContent=c.e.toFixed(2);$('v_eg').textContent=$('eg').value;$('v_ep').textContent=$('ep').value;$('v_gsym').textContent=c.gsym.toFixed(2);$('v_enuc').textContent=c.enuc.toFixed(2);
+  $('v_npore').textContent=c.N;$('v_s').textContent=c.s.toFixed(2);
+  $('v_R0').textContent=c.R0.toFixed(1);$('v_alpha').textContent=c.alpha.toFixed(2);$('fitalpha').textContent=c.alpha.toFixed(2);
+  $('v_gmin').textContent=c.gmin.toFixed(2);$('v_th').textContent=Math.round(deg(c.th));$('v_mw').textContent=c.mw;
+  $('v_lam').textContent=c.lam.toFixed(2);$('v_bc').textContent=c.bc.toFixed(3);$('v_kap').textContent=c.kap.toFixed(2);$('v_ec').textContent=c.ec.toFixed(2);
+  $('alphanote').innerHTML=(S.test==='geo'||S.geom==='sym'?'Not used in this mode (pores stay at R₀). ':'')+(isFinite(c.aMax)?`Cap from keeping R ≤ 25 nm: <b>${c.aMax.toFixed(2)}</b>. `:'')+'<span class="tag t-fit">FIT later</span>';
+  const dilUsed=S.geom==='ell'&&S.test!=='geo';
+  $('dilnote').textContent=dilUsed?'':'(off by default: α = 0; to use it, pick "Dilation only", "Both" or "Custom")';
+  const notes={geo:'Cell (and nucleus, if tied) squeezed; pores stay at R₀ (no dilation).',dil:'Round cell (e_geo = 1); pores widen with e_pore.',both:'Cell and pores squeezed together.',custom:'Set the two squeezes separately.'};
+  $('testnote').textContent=S.geom==='sym'?'Symmetric-gap mode: no squeezing, no dilation.':notes[S.test];
+  $('customrow').style.display=S.test==='custom'&&S.geom==='ell'?'block':'none';
+  $('erow').style.display=S.geom==='ell'&&S.test!=='custom'?'block':'none';
+  $('symrow').style.display=S.geom==='sym'?'block':'none';
+  $('nucblock').style.display=S.geom==='ell'?'block':'none';
+  $('enucrow').style.display=S.nuc==='indep'?'block':'none';
+  $('enote').innerHTML=c.fe.lo===null?'':`Allowed e for this nucleus and g_min: ${c.fe.lo.toFixed(2)}–${c.fe.hi.toFixed(2)}.`;
+  const spacing=c.perim/c.N;
+  $('nporenote').innerHTML=`Spacing ${(spacing*1000).toFixed(0)} nm along the envelope (${(1/spacing).toFixed(2)} pores per µm). <span class="tag t-ph">PLACEHOLDER</span> <span class="tag t-swept">SWEPT</span>`+(spacing<2*LZ?' <span class="warn">Crossing zones overlap (spacing < 2ℓ_zone); the nearest pore is used.</span>':'');
+  const gmn=Math.min(...c.pores.map(q=>q.g));
+  $('warn').innerHTML=(c.aRaw>c.aMax+1e-9&&S.test!=='geo'?`α clipped to ${c.aMax.toFixed(2)}. `:'')+(c.fe.lo===null&&S.geom==='ell'?'No allowed e: the nucleus does not fit with this e_nuc and g_min. ':'')+(c.valid&&gmn<LZ?`Gap below ℓ_zone = 0.1 µm at some pores: their crossing zone is cut by the membrane, which lowers crossing there (zone convention, not the cloud).`:'');
+  resetSim(c);
+  drawCell(c);drawPores(c);drawRates(c);drawCloud(c);drawCloudHist(c);drawGapRate(c);drawPeffPores(c);drawNC();
+  $('v_np').textContent=$('np').value;$('v_spd').textContent=$('spd').value;
+  testPred(c);tests(c);
+}
+function testPred(c){
+  const Rm=mean(c.Ri);
+  const rows=[27,41,54,67].map(m=>`${m} kDa: passive ×${(P('pas',m,Rm)/P('pas',m,c.R0)).toFixed(2)}, facilitated ×${(P('fac',m,Rm)/P('fac',m,c.R0)).toFixed(2)}`);
+  $('testpred').innerHTML=rows.join('<br>');
+}
+function setSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===val));}
+document.querySelectorAll('#testsel button').forEach(b=>b.onclick=()=>{S.test=b.dataset.t;setSeg('testsel','t',S.test);render();});
+document.querySelectorAll('#wsel button').forEach(b=>b.onclick=()=>{S.w=b.dataset.w;setSeg('wsel','w',S.w);render();});
+document.querySelectorAll('#geomsel button').forEach(b=>b.onclick=()=>{S.geom=b.dataset.g;setSeg('geomsel','g',S.geom);render();});
+document.querySelectorAll('#pesel button').forEach(b=>b.onclick=()=>{S.pe=b.dataset.p;setSeg('pesel','p',S.pe);render();});
+document.querySelectorAll('#nucsel button').forEach(b=>b.onclick=()=>{S.nuc=b.dataset.n;setSeg('nucsel','n',S.nuc);render();});
+['e','eg','ep','R0','alpha','gmin','th','mw','lam','bc','ec','kap','gsym','enuc','npore','slog','np'].forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('#prsel button').forEach(b=>b.onclick=()=>{S.pr=b.dataset.p;setSeg('prsel','p',S.pr);render();});
+$('spd').addEventListener('input',()=>{$('v_spd').textContent=$('spd').value;});
+$('runbtn').onclick=()=>{SIM.running=!SIM.running;$('runbtn').textContent=SIM.running?'⏸ Pause':'▶ Run';};
+$('resetbtn').onclick=()=>{SIM.running=false;$('runbtn').textContent='▶ Run';render();};
+$('refbtn').onclick=()=>{if(!SIM.cfg||SIM.T<0.05)return;const k=simK(),last=SIM.hist[SIM.hist.length-1];SIM.ref={...k,ncF:last.ncF,ncP:last.ncP,label:describe(read())};drawNC();};
+$('clrref').onclick=()=>{SIM.ref=null;drawNC();};
+render();
+loop();
+</script></body></html>
